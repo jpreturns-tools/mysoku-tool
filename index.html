@@ -1190,6 +1190,57 @@
           </div>
         </div>
       </section>
+<!-- キャラクター枠の切替 -->
+      <section class="space-y-2 pt-3 border-t border-slate-200">
+        <h2 class="text-xs font-bold text-[#1C625A] flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-[#45B6A5]"></span>
+          4.5 左上キャラクター枠の切替
+        </h2>
+        <div class="grid grid-cols-3 gap-1">
+          <button type="button" class="btn-char-mode py-1.5 px-1 text-[10px] font-bold rounded-md border bg-[#1C625A] text-white border-[#1C625A] cursor-pointer" data-mode="default">デフォルト</button>
+          <button type="button" class="btn-char-mode py-1.5 px-1 text-[10px] font-bold rounded-md border bg-white text-slate-600 border-slate-300 cursor-pointer" data-mode="custom">画像に変更</button>
+          <button type="button" class="btn-char-mode py-1.5 px-1 text-[10px] font-bold rounded-md border bg-white text-slate-600 border-slate-300 cursor-pointer" data-mode="hidden">非表示</button>
+        </div>
+
+        <!-- 「画像に変更」選択時のみ展開 -->
+        <div id="custom-char-controls" class="hidden pt-2 border-t border-slate-200 space-y-2">
+          <div class="drop-card border-2 border-dashed border-slate-300 hover:border-[#45B6A5] bg-slate-50/80 rounded-lg p-2 transition cursor-pointer" data-slot="character">
+            <input type="file" id="input-file-character" accept="image/*" class="hidden">
+            <div class="flex items-center justify-between gap-2">
+              <p id="label-status-character" class="text-[10px] text-slate-500 truncate">ドロップ / クリック / Ctrl+V貼付</p>
+              <button type="button" class="btn-paste-clipboard px-2 py-0.5 text-[10px] font-bold bg-white hover:bg-[#45B6A5] text-[#1C625A] hover:text-white border border-[#45B6A5]/70 rounded transition cursor-pointer shrink-0" data-slot="character">📋 貼付</button>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5" onclick="event.stopPropagation()">
+            <span class="text-[10px] font-semibold text-slate-500 shrink-0">写真サイズ</span>
+            <button type="button" class="btn-slot-zoom-step w-5 h-5 flex items-center justify-center bg-white border border-slate-300 hover:border-[#45B6A5] rounded text-xs font-bold text-slate-700" data-slot="character" data-delta="-0.1">－</button>
+            <input type="range" id="zoom-slot-character" class="slot-zoom-slider flex-1 h-1.5 accent-[#45B6A5] cursor-pointer" data-slot="character" min="20" max="400" step="5" value="100">
+            <button type="button" class="btn-slot-zoom-step w-5 h-5 flex items-center justify-center bg-white border border-slate-300 hover:border-[#45B6A5] rounded text-xs font-bold text-slate-700" data-slot="character" data-delta="0.1">＋</button>
+            <span id="zoom-val-slot-character" class="text-[10px] font-mono text-slate-600 w-8 text-right shrink-0">100%</span>
+          </div>
+          <div class="flex flex-wrap justify-end gap-1">
+            <button type="button" class="btn-photo-fit-contain px-2 py-0.5 text-[10px] font-semibold bg-[#F2F9F8] border border-[#45B6A5]/60 rounded text-[#1C625A]" data-slot="character">枠内に収める</button>
+            <button type="button" class="btn-photo-fit-cover px-2 py-0.5 text-[10px] font-semibold bg-white border border-slate-300 rounded text-slate-700" data-slot="character">枠いっぱい</button>
+            <button type="button" class="btn-reset-pos px-2 py-0.5 text-[10px] font-semibold bg-white border border-slate-300 rounded text-slate-700" data-slot="character">写真戻す</button>
+            <button type="button" id="btn-clear-character" class="hidden px-2 py-0.5 text-[10px] font-semibold bg-white border border-slate-300 rounded text-rose-600">クリア</button>
+          </div>
+        </div>
+      </section>
+
+<!-- 会社帯の切替 -->
+      <section class="space-y-2 pt-3 border-t border-slate-200">
+        <h2 class="text-xs font-bold text-[#1C625A] flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-[#45B6A5]"></span>
+          5. 下部「会社帯」の切替（稟議・他社用）
+        </h2>
+        <div class="grid grid-cols-2 gap-1">
+          <button type="button" class="btn-footer-mode py-1.5 px-2 text-[10px] font-bold rounded-md border bg-[#1C625A] text-white border-[#1C625A] cursor-pointer" data-mode="default">自社帯（通常）</button>
+          <button type="button" class="btn-footer-mode py-1.5 px-2 text-[10px] font-bold rounded-md border bg-white text-slate-600 border-slate-300 cursor-pointer" data-mode="custom">会社名を変更</button>
+        </div>
+        <div id="custom-footer-controls" class="hidden pt-1">
+          <input type="text" id="field-custom-company" placeholder="例：株式会社〇〇不動産" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-[#45B6A5]">
+        </div>
+      </section>
 
 <!-- 0. 保存済み作業データ（JSON）＆作成済みPDFからの再編集 -->
       <section class="space-y-2 pt-3 border-t border-slate-200">
@@ -1310,12 +1361,13 @@
                 <div id="snap-guide-h" class="snap-guide-h hidden no-print"></div>
 
                 <!-- 1) キャラクター枠 -->
-                <div class="character-slot layout-box" id="box-character" data-box="character" style="z-index: 10;">
+                <div class="character-slot layout-box image-slot-container" id="box-character" data-box="character" data-slot="character" style="z-index: 10;">
                   <div class="box-move-handle no-print" data-move-box="character" title="ドラッグで枠自体を移動">⠿ 枠移動</div>
                   <div class="slot-mini-toolbar no-print">
                     <button type="button" class="slot-mini-btn btn-reset-box" data-box="character" title="位置とサイズを標準へ戻す">枠リセット</button>
                   </div>
                   <img id="view-char-img" alt="J.P.RETURNS キャラクター" draggable="false">
+<img id="view-img-character" alt="" draggable="false" class="slot-photo-img hidden" style="display: none;">
                   <!-- 個別上下・左右・四隅リサイズハンドル -->
                   <div class="box-edge-handle box-edge-n no-print" data-box="character" data-dir="n"></div>
                   <div class="box-edge-handle box-edge-s no-print" data-box="character" data-dir="s"></div>
@@ -1461,6 +1513,7 @@
             <footer class="footer-band">
               <div class="footer-left-strip"></div>
               <img id="view-logo-img" class="footer-logo-img" alt="J.P.RETURNS">
+<div id="view-custom-company" class="hidden font-bold text-[#1C625A] tracking-wider text-center px-6 truncate" style="font-size: 24pt;"></div>
             </footer>
 
           </div>
@@ -1501,13 +1554,12 @@
       standard: {
         visualZonePct: 64.0,
         boxes: {
-          character: { left: 0.0, top: 0.0, width: 29.3, height: 42.0 },
+          character: { left: 0.0, top: 0.0, width: 27.2, height: 42.0 },
           map:       { left: 29.3, top: 0.0, width: 70.7, height: 42.0 },
           exterior:  { left: 0.0, top: 44.8, width: 41.4, height: 55.2 },
           floorplan: { left: 43.5, top: 44.8, width: 56.5, height: 55.2 }
         }
-      },
-      "tall-floorplan": {
+      },      "tall-floorplan": {
         visualZonePct: 64.0,
         boxes: {
           character: { left: 0.0, top: 0.0, width: 22.0, height: 34.0 },
@@ -1519,7 +1571,7 @@
       "swap-bottom": {
         visualZonePct: 64.0,
         boxes: {
-          character: { left: 0.0, top: 0.0, width: 29.3, height: 42.0 },
+          character: { left: 0.0, top: 0.0, width: 27.2, height: 42.0 },
           map:       { left: 29.3, top: 0.0, width: 70.7, height: 42.0 },
           floorplan: { left: 0.0, top: 44.8, width: 56.5, height: 55.2 },
           exterior:  { left: 58.6, top: 44.8, width: 41.4, height: 55.2 }
@@ -3929,6 +3981,208 @@
       applyPreviewZoom();
       autoFitSpecTexts();
     });
+// =========================================================
+    // ステップ2：キャラクター枠の切り替え＆保存・復元・初期化連動
+    // =========================================================
+    appState.charMode = "default";
+    appState.images.character = null;
+    appState.fitModes.character = "contain";
+    appState.transforms.character = { naturalW: 0, naturalH: 0, baseW: 0, baseH: 0, scale: 1, x: 0, y: 0 };
+
+    function setCharacterMode(mode, skipSave = false) {
+      appState.charMode = mode;
+      const box = document.getElementById("box-character");
+      const defImg = document.getElementById("view-char-img");
+      const cusImg = document.getElementById("view-img-character");
+      const ctrl = document.getElementById("custom-char-controls");
+
+      document.querySelectorAll(".btn-char-mode").forEach((b) => {
+        const active = b.dataset.mode === mode;
+        b.className = `btn-char-mode py-1.5 px-1 text-[10px] font-bold rounded-md border cursor-pointer ${
+          active ? "bg-[#1C625A] text-white border-[#1C625A]" : "bg-white text-slate-600 border-slate-300"
+        }`;
+      });
+
+      if (mode === "hidden") {
+        if (box) box.style.display = "none";
+        if (ctrl) ctrl.classList.add("hidden");
+      } else if (mode === "custom") {
+        if (box) {
+          box.style.display = "flex";
+          box.style.backgroundColor = "#F2F9F8";
+          box.style.border = "1px solid #C8D7D5";
+          box.style.padding = "0";
+        }
+        if (defImg) defImg.style.display = "none";
+        if (cusImg) cusImg.style.display = appState.images.character ? "block" : "none";
+        if (ctrl) ctrl.classList.remove("hidden");
+      } else {
+        if (box) {
+          box.style.display = "flex";
+          box.style.backgroundColor = "#ffffff";
+          box.style.border = "1px dashed transparent";
+          box.style.padding = "2mm";
+        }
+        if (defImg) defImg.style.display = "block";
+        if (cusImg) cusImg.style.display = "none";
+        if (ctrl) ctrl.classList.add("hidden");
+      }
+      if (!skipSave) scheduleAutoSaveDraft();
+    }
+
+    const _origFitPhotoToBox = fitPhotoToBox;
+    fitPhotoToBox = function(slot, mode = "contain", notify = true) {
+      if (slot === "character") {
+        const slotBox = document.getElementById("box-character");
+        const t = appState.transforms.character;
+        if (!slotBox || !t || !t.naturalW || !t.naturalH) {
+          if (notify) showToast("先に画像を配置してください");
+          return;
+        }
+        const boxW = slotBox.clientWidth || 180;
+        const boxH = slotBox.clientHeight || 180;
+        const ratio = mode === "cover"
+          ? Math.max(boxW / t.naturalW, boxH / t.naturalH)
+          : Math.min(boxW / t.naturalW, boxH / t.naturalH);
+        t.baseW = +(t.naturalW * ratio).toFixed(2);
+        t.baseH = +(t.naturalH * ratio).toFixed(2);
+        t.scale = 1;
+        t.x = +((boxW - t.baseW) / 2).toFixed(1);
+        t.y = +((boxH - t.baseH) / 2).toFixed(1);
+        appState.fitModes.character = mode;
+        applySlotTransform("character");
+        if (notify) showToast(mode === "cover" ? "写真を枠いっぱいに合わせました" : "写真を枠内に収めました");
+        return;
+      }
+      _origFitPhotoToBox(slot, mode, notify);
+    };
+
+    const _origRenderSlotImages = renderSlotImages;
+    renderSlotImages = function() {
+      _origRenderSlotImages();
+      const box = document.getElementById("box-character");
+      const imgEl = document.getElementById("view-img-character");
+      const statusEl = document.getElementById("label-status-character");
+      const clearBtn = document.getElementById("btn-clear-character");
+      const src = appState.images.character;
+      if (src && imgEl) {
+        imgEl.src = src;
+        imgEl.style.display = appState.charMode === "custom" ? "block" : "none";
+        clearBtn?.classList.remove("hidden");
+        box?.classList.add("has-image");
+        if (statusEl) statusEl.textContent = "配置済み（ズーム・位置調整可）";
+        applySlotTransform("character");
+      } else if (imgEl) {
+        imgEl.removeAttribute("src");
+        imgEl.style.display = "none";
+        clearBtn?.classList.add("hidden");
+        box?.classList.remove("has-image");
+        if (statusEl) statusEl.textContent = "ドロップ / クリック / Ctrl+V貼付";
+      }
+    };
+
+    const _origSetActivePasteSlot = setActivePasteSlot;
+    setActivePasteSlot = function(slot) {
+      if (slot === "character") {
+        activePasteSlot = "character";
+        document.querySelectorAll(".image-slot-container, .drop-card").forEach((el) => {
+          el.classList.toggle("is-paste-target", el.dataset.slot === "character");
+        });
+        return;
+      }
+      _origSetActivePasteSlot(slot);
+    };
+
+    const _origBuildSnapshot = buildProjectSnapshotData;
+    buildProjectSnapshotData = function() {
+      const snap = _origBuildSnapshot();
+      snap.charMode = appState.charMode;
+      snap.footerMode = appState.footerMode;
+      snap.customCompanyName = document.getElementById("field-custom-company")?.value || "";
+      return snap;
+    };
+
+    const _origApplySnapshot = applyProjectSnapshotData;
+    applyProjectSnapshotData = function(data) {
+      _origApplySnapshot(data);
+      appState.images.character = data.images?.character || null;
+      appState.fitModes.character = data.fitModes?.character || "contain";
+      appState.transforms.character = data.transforms?.character
+        ? { ...data.transforms.character }
+        : { naturalW: 0, naturalH: 0, baseW: 0, baseH: 0, scale: 1, x: 0, y: 0 };
+      const compInput = document.getElementById("field-custom-company");
+      const compView = document.getElementById("view-custom-company");
+      if (compInput) compInput.value = data.customCompanyName || "";
+      if (compView) compView.textContent = data.customCompanyName || "";
+      setCharacterMode(data.charMode || "default", true);
+      setFooterMode(data.footerMode || "default", true);
+      renderSlotImages();
+    };
+
+    const _origResetToDefault = resetToDefault;
+    resetToDefault = function() {
+      _origResetToDefault();
+      appState.images.character = null;
+      appState.transforms.character = { naturalW: 0, naturalH: 0, baseW: 0, baseH: 0, scale: 1, x: 0, y: 0 };
+      const compInput = document.getElementById("field-custom-company");
+      const compView = document.getElementById("view-custom-company");
+      if (compInput) compInput.value = "";
+      if (compView) compView.textContent = "";
+      setCharacterMode("default", true);
+      setFooterMode("default", true);
+      renderSlotImages();
+    };
+
+    document.querySelectorAll(".btn-char-mode").forEach((btn) => {
+      btn.addEventListener("click", () => setCharacterMode(btn.dataset.mode));
+    });
+
+    document.getElementById("btn-clear-character")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      appState.images.character = null;
+      appState.transforms.character = { naturalW: 0, naturalH: 0, baseW: 0, baseH: 0, scale: 1, x: 0, y: 0 };
+      renderSlotImages();
+      showToast("カスタム画像をクリアしました");
+    });
+// =========================================================
+    // ステップ1：下部「会社帯」の切り替え制御
+    // =========================================================
+    appState.footerMode = "default";
+
+    function setFooterMode(mode, skipSave = false) {
+      appState.footerMode = mode;
+      const logoImg = document.getElementById("view-logo-img");
+      const companyView = document.getElementById("view-custom-company");
+      const ctrl = document.getElementById("custom-footer-controls");
+
+      document.querySelectorAll(".btn-footer-mode").forEach((b) => {
+        const active = b.dataset.mode === mode;
+        b.className = `btn-footer-mode py-1.5 px-2 text-[10px] font-bold rounded-md border cursor-pointer ${
+          active ? "bg-[#1C625A] text-white border-[#1C625A]" : "bg-white text-slate-600 border-slate-300"
+        }`;
+      });
+
+      if (mode === "custom") {
+        if (logoImg) logoImg.classList.add("hidden");
+        if (companyView) companyView.classList.remove("hidden");
+        if (ctrl) ctrl.classList.remove("hidden");
+      } else {
+        if (logoImg) logoImg.classList.remove("hidden");
+        if (companyView) companyView.classList.add("hidden");
+        if (ctrl) ctrl.classList.add("hidden");
+      }
+      if (!skipSave) scheduleAutoSaveDraft();
+    }
+
+    document.querySelectorAll(".btn-footer-mode").forEach((btn) => {
+      btn.addEventListener("click", () => setFooterMode(btn.dataset.mode));
+    });
+
+    document.getElementById("field-custom-company")?.addEventListener("input", (e) => {
+      const view = document.getElementById("view-custom-company");
+      if (view) view.textContent = e.target.value;
+      scheduleAutoSaveDraft();
+    });
     window.addEventListener("load", () => {
       loadFacilityPresets();
       initBoxManipulation();
@@ -4221,9 +4475,13 @@
           <p>・<strong>画像の微調整：</strong> プレビュー枠内を<strong>ドラッグで位置移動</strong>、<strong>マウスホイール（または左スライダー）で拡大・縮小</strong>できます。「↻ 90°回転」や「①⇔②入替」ボタンも利用できます。</p>
           <p>・<strong>枠のサイズ・位置調整：</strong> 普段は枠の位置は固定されており、枠の辺・角をドラッグして幅・高さのサイズ調整だけが可能です。枠自体の位置を動かしたい場合は、上部バーの「枠移動モード」をONにしてドラッグしてください。</p>
         </div>
-
+	<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+          <h3 class="font-bold text-[#1C625A] text-sm">4. キャラクター枠・社名帯の切り替え（稟議・他社提出用）</h3>
+          <p>・<strong>キャラクター枠の変更：</strong> 左パネル「4.5」で「デフォルト」「画像に変更」「非表示」を切り替えられます。「画像に変更」を選ぶと外観写真などのドロップや <strong>Ctrl + V</strong> 貼付、ズーム調整が可能です。</p>
+          <p>・<strong>社名帯の変更：</strong> 左パネル「5」で「会社名を変更」を選び会社名を入力すると、下部の会社帯に指定した社名が大きく表示されます（使わないときは「自社帯（通常）」のままお使いください）。</p>
+        </div>
         <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-          <h3 class="font-bold text-[#1C625A] text-sm">4. PDF保存と作業データの復元</h3>
+          <h3 class="font-bold text-[#1C625A] text-sm">5. PDF保存と作業データの復元</h3>
           <p>・<strong>PDF保存：</strong> 左パネル上部の「PDF保存」を押し、印刷設定で送信先を「PDFに保存」、レイアウトを「横」にして保存します。</p>
           <p>・<strong>データ保存・再編集：</strong> 「データ保存（.json）」で入力内容・元画像・枠配置を丸ごと保存できます。保存した <code>.json</code> ファイルや作成済み <code>.pdf</code> を左パネル「5. 作業データの復元」枠へドロップすると再編集できます。</p>
         </div>
