@@ -679,11 +679,34 @@
       }
 
       .mysoku-paper {
-        box-shadow: none !important;
-        margin: 0 !important;
-        transform: none !important;
-      }
-    }
+    box-shadow: none !important;
+    margin: 0 !important;
+    transform: none !important;
+  }
+
+  /* 印刷・PDF出力時は選択中・調整中の緑枠やアウトラインを完全に消す */
+  .mysoku-paper [class*="slot"],
+  .mysoku-paper [class*="box"],
+  .mysoku-paper [class*="frame"],
+  .mysoku-paper [class*="map"],
+  .mysoku-paper [class*="photo"],
+  .mysoku-paper [class*="selected"],
+  .mysoku-paper [class*="active"],
+  .mysoku-paper [class*="focus"] {
+    outline: none !important;
+    box-shadow: none !important;
+  }
+
+  .mysoku-paper .is-selected,
+  .mysoku-paper .selected,
+  .mysoku-paper .active,
+  .mysoku-paper .is-active,
+  .mysoku-paper .editing,
+  .mysoku-paper [data-selected="true"] {
+    border-color: transparent !important;
+    outline: none !important;
+  }
+}
 
     /* =========================================================
        右物件詳細＋設備・特徴 統合カラム（標準モード ⇔ 設備表示モード）
