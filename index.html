@@ -66,28 +66,30 @@
     .title-area {
       display: flex;
       align-items: baseline;
-      min-width: 0;
-      padding-right: 4mm;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
+  flex: 1;
+  min-width: 0;
+  padding-right: 4mm;
+  white-space: nowrap;
+  overflow: hidden;
+}
 
-    .prop-name {
-      font-size: 22pt;
-      font-weight: 700;
-      color: #1C625A;
-      line-height: 1.2;
-      margin: 0;
-    }
+.prop-name {
+  font-size: 22pt;
+  font-weight: 700;
+  color: #1C625A;
+  line-height: 1.2;
+  margin: 0;
+  white-space: nowrap;
+}
 
-    .prop-floor {
-      font-size: 19pt;
-      font-weight: 700;
-      color: #45B6A5;
-      line-height: 1.2;
-    }
-
+.prop-floor {
+  font-size: 19pt;
+  font-weight: 700;
+  color: #45B6A5;
+  line-height: 1.2;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
     /* 売買価格ボックス（幅約92mm、高さ約17mm） */
     .price-box {
       width: 92mm;
@@ -4695,6 +4697,66 @@
       });
     })();
   </script>
+<script>
+(function() {
+  function fitPropTitle() {
+    const nameEl = document.querySelector(".prop-name");
+    const floorEl = document.querySelector(".prop-floor");
+    if (!nameEl) return;
+    const container = nameEl.parentElement;
+    if (!container) return;
 
-</body>
+    let nameSize = 22;
+    let floorSize = 19;
+    nameEl.style.fontSize = nameSize + "pt";
+    if (floorEl) floorEl.style.fontSize = floorSize + "pt";
+
+    while (container.scrollWidth > container.clientWidth && nameSize > 11) {
+      nameSize -= 0.5;
+      floorSize = Math.max(10, floorSize - 0.45);
+      nameEl.style.fontSize = nameSize + "pt";
+      if (floorEl) floorEl.style.fontSize = floorSize + "pt";
+    }
+  }
+
+  function fitSpecAccess() {
+    const accessEl = document.getElementById("view-access");
+    if (!accessEl) return;
+    const td = accessEl.parentElement;
+    if (!td) return;
+
+    accessEl.style.whiteSpace = "nowrap";
+    accessEl.style.display = "inline-block";
+    accessEl.style.fontSize = "";
+
+    const basePx = parseFloat(getComputedStyle(accessEl).fontSize) || 13;
+    let currentPx = basePx;
+    const maxWidth = td.clientWidth - 4;
+
+    while (accessEl.scrollWidth > maxWidth && currentPx > 8) {
+      currentPx -= 0.4;
+      accessEl.style.fontSize = currentPx + "px";
+    }
+  }
+
+  function fitAll() {
+    fitPropTitle();
+    fitSpecAccess();
+  }
+
+  window.addEventListener("load", () => {
+    fitAll();
+    const obs = new MutationObserver(fitAll);
+    const targets = [
+      document.querySelector(".prop-name"),
+      document.querySelector(".prop-floor"),
+      document.getElementById("view-access")
+    ];
+    targets.forEach(el => {
+      if (el) obs.observe(el, { childList: true, characterData: true, subtree: true });
+    });
+  });
+  window.addEventListener("resize", fitAll);
+})();
+</script></body>
 </html>
