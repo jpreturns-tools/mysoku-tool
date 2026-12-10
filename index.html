@@ -4742,29 +4742,30 @@
     }
   }
 
-  function fitSpecAccess() {
-    const accessEl = document.getElementById("view-access");
-    if (!accessEl) return;
-    const td = accessEl.parentElement;
+  function fitSingleLineSpec(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const td = el.parentElement;
     if (!td) return;
 
-    accessEl.style.whiteSpace = "nowrap";
-    accessEl.style.display = "inline-block";
-    accessEl.style.fontSize = "";
+    el.style.whiteSpace = "nowrap";
+    el.style.display = "inline-block";
+    el.style.fontSize = "";
 
-    const basePx = parseFloat(getComputedStyle(accessEl).fontSize) || 13;
+    const basePx = parseFloat(getComputedStyle(el).fontSize) || 13;
     let currentPx = basePx;
     const maxWidth = td.clientWidth - 4;
 
-    while (accessEl.scrollWidth > maxWidth && currentPx > 8) {
+    while (el.scrollWidth > maxWidth && currentPx > 8) {
       currentPx -= 0.4;
-      accessEl.style.fontSize = currentPx + "px";
+      el.style.fontSize = currentPx + "px";
     }
   }
 
   function fitAll() {
     fitPropTitle();
-    fitSpecAccess();
+    fitSingleLineSpec("view-address");
+    fitSingleLineSpec("view-access");
   }
 
   window.addEventListener("load", () => {
@@ -4773,6 +4774,7 @@
     const targets = [
       document.querySelector(".prop-name"),
       document.querySelector(".prop-floor"),
+      document.getElementById("view-address"),
       document.getElementById("view-access")
     ];
     targets.forEach(el => {
