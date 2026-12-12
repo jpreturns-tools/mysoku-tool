@@ -4778,11 +4778,11 @@
     origInput.style.display = "none";
 
     const wrapper = document.createElement("div");
-    wrapper.className = "flex items-center gap-1.5 mt-0.5";
+    wrapper.className = "flex items-center gap-1 mt-0.5";
 
     const select = document.createElement("select");
     select.id = "field-layout-type";
-    select.className = "px-2 py-1.5 text-xs border border-slate-300 rounded bg-white focus:outline-none focus:border-[#45B6A5] shrink-0";
+    select.className = "w-20 px-1 py-1.5 text-xs border border-slate-300 rounded bg-white focus:outline-none focus:border-[#45B6A5] shrink-0";
     const options = [
       "1R", "1K", "1DK", "1LDK",
       "1SLDK", "2K", "2DK", "2LDK",
@@ -4798,7 +4798,7 @@
     });
 
     const areaWrap = document.createElement("div");
-    areaWrap.className = "flex items-center flex-1 min-w-0 border border-slate-300 rounded bg-white px-2 py-1 focus-within:border-[#45B6A5]";
+    areaWrap.className = "flex items-center flex-1 min-w-0 border border-slate-300 rounded bg-white px-1.5 py-1 focus-within:border-[#45B6A5]";
 
     const areaInput = document.createElement("input");
     areaInput.type = "text";
@@ -4914,8 +4914,8 @@
       return { box, inp };
     }
 
-    const floorsObj = createNumUnit("field-structure-floors", "10", "階建", "");
-    const unitsObj  = createNumUnit("field-structure-units", "50", "戸", "総戸数");
+    const floorsObj = createNumUnit("field-structure-floors", "〇", "階建", "");
+    const unitsObj  = createNumUnit("field-structure-units", "〇〇", "戸", "総戸数");
 
     wrapper.appendChild(select);
     wrapper.appendChild(floorsObj.box);
@@ -4997,7 +4997,7 @@
     numInput.type = "text";
     numInput.inputMode = "numeric";
     numInput.id = "field-floor-num";
-    numInput.placeholder = "6";
+    numInput.placeholder = "〇";
     numInput.className = "w-12 px-1.5 py-1.5 text-xs text-center border border-slate-300 rounded bg-white focus:outline-none focus:border-[#45B6A5] shrink-0";
 
     const unitSelect = document.createElement("select");
@@ -5024,7 +5024,7 @@
 
     function syncFromOriginal() {
       const val = (origInput.value || "").trim();
-      if (!val) {
+      if (!val || val === "〇" || val === "〇階") {
         numInput.value = "";
         return;
       }
