@@ -4867,7 +4867,7 @@
     }
   }
 
-  // 物件構造プルダウン（RC造 / SRC造）＋後ろのテキスト連動UI
+  // 物件構造プルダウン（RC造 / SRC造）＋総階数・総戸数の数字のみ入力UI
   function setupStructureSelector() {
     const origInput = document.getElementById("field-structure");
     if (!origInput || origInput.dataset.enhanced === "1") return;
@@ -4876,7 +4876,7 @@
     origInput.style.display = "none";
 
     const wrapper = document.createElement("div");
-    wrapper.className = "flex items-center gap-1.5 mt-0.5";
+    wrapper.className = "flex flex-wrap items-center gap-1.5 mt-0.5";
 
     const select = document.createElement("select");
     select.id = "field-structure-type";
@@ -4889,20 +4889,47 @@
       select.appendChild(o);
     });
 
-    const detailInput = document.createElement("input");
-    detailInput.type = "text";
-    detailInput.id = "field-structure-detail";
-    detailInput.placeholder = "〇階建 〇階部分 総戸数〇戸";
-    detailInput.className = "w-full min-w-0 px-2 py-1.5 text-xs border border-slate-300 rounded bg-white focus:outline-none focus:border-[#45B6A5]";
+    function createNumUnit(id, placeholder, suffixText, prefixText) {
+      const box = document.createElement("div");
+      box.className = "inline-flex items-center gap-1 shrink-0";
+      if (prefixText) {
+        const pre = document.createElement("span");
+        pre.className = "text-xs text-slate-600";
+        pre.textContent = prefixText;
+        box.appendChild(pre);
+      }
+      const inp = document.createElement("input");
+      inp.type = "text";
+      inp.inputMode = "numeric";
+      inp.id = id;
+      inp.placeholder = placeholder;
+      inp.className = "w-11 px-1.5 py-1.5 text-xs text-center border border-slate-300 rounded bg-white focus:outline-none focus:border-[#45B6A5]";
+      box.appendChild(inp);
+
+      const suf = document.createElement("span");
+      suf.className = "text-xs text-slate-600";
+      suf.textContent = suffixText;
+      box.appendChild(suf);
+
+      return { box, inp };
+    }
+
+    const floorsObj = createNumUnit("field-structure-floors", "10", "階建", "");
+    const unitsObj  = createNumUnit("field-structure-units", "50", "戸", "総戸数");
 
     wrapper.appendChild(select);
-    wrapper.appendChild(detailInput);
+    wrapper.appendChild(floorsObj.box);
+    wrapper.appendChild(unitsObj.box);
     origInput.parentNode.insertBefore(wrapper, origInput.nextSibling);
 
     function syncToOriginal() {
-      const typeVal = select.value;
-      const detailVal = detailInput.value.trim();
-      origInput.value = detailVal ? `${typeVal} ${detailVal}` : typeVal;
+      const parts = [select.value];
+      const f1 = floorsObj.inp.value.trim();
+      const u1 = unitsObj.inp.value.trim();
+      if (f1) parts.push(`${f1}階建`);
+      if (u1) parts.push(`総戸数${u1}戸`);
+
+      origInput.value = parts.join(" ");
       origInput.dispatchEvent(new Event("input", { bubbles: true }));
       origInput.dispatchEvent(new Event("change", { bubbles: true }));
     }
@@ -4910,6 +4937,7 @@
     function syncFromOriginal() {
       const val = (origInput.value || "").trim();
       const match = val.match(/^(SRC造|RC造|S造|鉄骨造|軽量鉄骨造|木造|ALC造|PC造|その他)\s*(.*)$/);
+      let rest = val;
       if (match) {
         const found = match[1];
         const exists = Array.from(select.options).some(o => o.value === found);
@@ -4920,15 +4948,22 @@
           select.appendChild(customOpt);
         }
         select.value = found;
-        detailInput.value = match[2] || "";
+        rest = match[2] || "";
       } else if (val) {
         select.value = "その他";
-        detailInput.value = val.replace(/^その他\s*/, "");
+        rest = val.replace(/^その他\s*/, "");
       }
+
+      const mFloors = rest.match(/([0-9０-９]+)\s*階建/);
+      const mUnits  = rest.match(/総戸数\s*([0-9０-９]+)\s*戸/);
+      floorsObj.inp.value = mFloors ? mFloors[1] : "";
+      unitsObj.inp.value  = mUnits  ? mUnits[1]  : "";
     }
 
     select.addEventListener("change", syncToOriginal);
-    detailInput.addEventListener("input", syncToOriginal);
+    [floorsObj.inp, unitsObj.inp].forEach(inp => {
+      inp.addEventListener("input", syncToOriginal);
+    });
 
     const valDesc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
     Object.defineProperty(origInput, "value", {
