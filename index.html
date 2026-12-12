@@ -1093,9 +1093,9 @@
           <!-- ズーム調整バー（20%〜400%で枠とは独立して拡大・縮小可能） -->
           <div class="mt-2 pt-2 border-t border-slate-200/80 flex items-center gap-1.5" onclick="event.stopPropagation()">
             <span class="text-[10px] font-semibold text-slate-500 shrink-0">写真サイズ</span>
-            <button type="button" class="btn-slot-zoom-step w-5 h-5 flex items-center justify-center bg-white border border-slate-300 hover:border-[#45B6A5] rounded text-xs font-bold text-slate-700" data-slot="map" data-delta="-0.1" title="縮小">－</button>
+            <button type="button" class="btn-slot-zoom-step w-5 h-5 flex items-center justify-center bg-white border border-slate-300 hover:border-[#45B6A5] rounded text-xs font-bold text-slate-700" data-slot="map"  title="縮小">－</button>
             <input type="range" id="zoom-slot-map" class="slot-zoom-slider flex-1 h-1.5 accent-[#45B6A5] cursor-pointer" data-slot="map" min="20" max="400" step="5" value="100">
-            <button type="button" class="btn-slot-zoom-step w-5 h-5 flex items-center justify-center bg-white border border-slate-300 hover:border-[#45B6A5] rounded text-xs font-bold text-slate-700" data-slot="map" data-delta="0.1" title="拡大">＋</button>
+            <button type="button" class="btn-slot-zoom-step w-5 h-5 flex items-center justify-center bg-white border border-slate-300 hover:border-[#45B6A5] rounded text-xs font-bold text-slate-700" data-slot="map" data-delta="0.05" title="拡大">＋</button>
             <span id="zoom-val-slot-map" class="text-[10px] font-mono font-semibold text-slate-600 w-9 text-right shrink-0">100%</span>
           </div>
 
@@ -1138,9 +1138,9 @@
           <!-- ズーム調整バー（20%〜400%で枠とは独立して拡大・縮小可能） -->
           <div class="mt-2 pt-2 border-t border-slate-200/80 flex items-center gap-1.5" onclick="event.stopPropagation()">
             <span class="text-[10px] font-semibold text-slate-500 shrink-0">写真サイズ</span>
-            <button type="button" class="btn-slot-zoom-step w-5 h-5 flex items-center justify-center bg-white border border-slate-300 hover:border-[#45B6A5] rounded text-xs font-bold text-slate-700" data-slot="exterior" data-delta="-0.1" title="縮小">－</button>
+            <button type="button" class="btn-slot-zoom-step w-5 h-5 flex items-center justify-center bg-white border border-slate-300 hover:border-[#45B6A5] rounded text-xs font-bold text-slate-700" data-slot="exterior"  title="縮小">－</button>
             <input type="range" id="zoom-slot-exterior" class="slot-zoom-slider flex-1 h-1.5 accent-[#45B6A5] cursor-pointer" data-slot="exterior" min="20" max="400" step="5" value="100">
-            <button type="button" class="btn-slot-zoom-step w-5 h-5 flex items-center justify-center bg-white border border-slate-300 hover:border-[#45B6A5] rounded text-xs font-bold text-slate-700" data-slot="exterior" data-delta="0.1" title="拡大">＋</button>
+            <button type="button" class="btn-slot-zoom-step w-5 h-5 flex items-center justify-center bg-white border border-slate-300 hover:border-[#45B6A5] rounded text-xs font-bold text-slate-700" data-slot="exterior"  title="拡大">＋</button>
             <span id="zoom-val-slot-exterior" class="text-[10px] font-mono font-semibold text-slate-600 w-9 text-right shrink-0">100%</span>
           </div>
 
@@ -1183,9 +1183,9 @@
           <!-- ズーム調整バー（20%〜400%で枠とは独立して拡大・縮小可能） -->
           <div class="mt-2 pt-2 border-t border-slate-200/80 flex items-center gap-1.5" onclick="event.stopPropagation()">
             <span class="text-[10px] font-semibold text-slate-500 shrink-0">写真サイズ</span>
-            <button type="button" class="btn-slot-zoom-step w-5 h-5 flex items-center justify-center bg-white border border-slate-300 hover:border-[#45B6A5] rounded text-xs font-bold text-slate-700" data-slot="floorplan" data-delta="-0.1" title="縮小">－</button>
+            <button type="button" class="btn-slot-zoom-step w-5 h-5 flex items-center justify-center bg-white border border-slate-300 hover:border-[#45B6A5] rounded text-xs font-bold text-slate-700" data-slot="floorplan"  title="縮小">－</button>
             <input type="range" id="zoom-slot-floorplan" class="slot-zoom-slider flex-1 h-1.5 accent-[#45B6A5] cursor-pointer" data-slot="floorplan" min="20" max="400" step="5" value="100">
-            <button type="button" class="btn-slot-zoom-step w-5 h-5 flex items-center justify-center bg-white border border-slate-300 hover:border-[#45B6A5] rounded text-xs font-bold text-slate-700" data-slot="floorplan" data-delta="0.1" title="拡大">＋</button>
+            <button type="button" class="btn-slot-zoom-step w-5 h-5 flex items-center justify-center bg-white border border-slate-300 hover:border-[#45B6A5] rounded text-xs font-bold text-slate-700" data-slot="floorplan"  title="拡大">＋</button>
             <span id="zoom-val-slot-floorplan" class="text-[10px] font-mono font-semibold text-slate-600 w-9 text-right shrink-0">100%</span>
           </div>
 
@@ -1238,9 +1238,9 @@
           </div>
           <div class="flex items-center gap-1.5" onclick="event.stopPropagation()">
             <span class="text-[10px] font-semibold text-slate-500 shrink-0">写真サイズ</span>
-            <button type="button" class="btn-slot-zoom-step w-5 h-5 flex items-center justify-center bg-white border border-slate-300 hover:border-[#45B6A5] rounded text-xs font-bold text-slate-700" data-slot="character" data-delta="-0.1">－</button>
+            <button type="button" class="btn-slot-zoom-step w-5 h-5 flex items-center justify-center bg-white border border-slate-300 hover:border-[#45B6A5] rounded text-xs font-bold text-slate-700" data-slot="character" data-delta="-0.05">－</button>
             <input type="range" id="zoom-slot-character" class="slot-zoom-slider flex-1 h-1.5 accent-[#45B6A5] cursor-pointer" data-slot="character" min="20" max="400" step="5" value="100">
-            <button type="button" class="btn-slot-zoom-step w-5 h-5 flex items-center justify-center bg-white border border-slate-300 hover:border-[#45B6A5] rounded text-xs font-bold text-slate-700" data-slot="character" data-delta="0.1">＋</button>
+            <button type="button" class="btn-slot-zoom-step w-5 h-5 flex items-center justify-center bg-white border border-slate-300 hover:border-[#45B6A5] rounded text-xs font-bold text-slate-700" data-slot="character" >＋</button>
             <span id="zoom-val-slot-character" class="text-[10px] font-mono text-slate-600 w-8 text-right shrink-0">100%</span>
           </div>
           <div class="flex flex-wrap justify-end gap-1">
@@ -4768,7 +4768,189 @@
     fitSingleLineSpec("view-access");
   }
 
+  // 間取り選択式＋専有面積（㎡）連動UIのセットアップ
+  function setupLayoutSelector() {
+    const origInput = document.getElementById("field-layout");
+    if (!origInput || origInput.dataset.enhanced === "1") return;
+    origInput.dataset.enhanced = "1";
+
+    // 元のinputはデータ連携用に隠して保持
+    origInput.style.display = "none";
+
+    const wrapper = document.createElement("div");
+    wrapper.className = "flex items-center gap-1.5 mt-0.5";
+
+    const select = document.createElement("select");
+    select.id = "field-layout-type";
+    select.className = "px-2 py-1.5 text-xs border border-slate-300 rounded bg-white focus:outline-none focus:border-[#45B6A5] shrink-0";
+    const options = [
+      "1R", "1K", "1DK", "1LDK",
+      "1SLDK", "2K", "2DK", "2LDK",
+      "2SLDK", "3K", "3DK", "3LDK",
+      "3SLDK", "4LDK", "ワンルーム", "その他"
+    ];
+    options.forEach(opt => {
+      const o = document.createElement("option");
+      o.value = opt;
+      o.textContent = opt;
+      if (opt === "1K") o.selected = true;
+      select.appendChild(o);
+    });
+
+    const areaWrap = document.createElement("div");
+    areaWrap.className = "flex items-center flex-1 min-w-0 border border-slate-300 rounded bg-white px-2 py-1 focus-within:border-[#45B6A5]";
+
+    const areaInput = document.createElement("input");
+    areaInput.type = "text";
+    areaInput.id = "field-layout-area";
+    areaInput.placeholder = "〇〇.〇〇";
+    areaInput.className = "w-full text-xs bg-transparent focus:outline-none text-right pr-1";
+
+    const unitSpan = document.createElement("span");
+    unitSpan.className = "text-[11px] text-slate-500 shrink-0";
+    unitSpan.textContent = "㎡";
+
+    areaWrap.appendChild(areaInput);
+    areaWrap.appendChild(unitSpan);
+    wrapper.appendChild(select);
+    wrapper.appendChild(areaWrap);
+    origInput.parentNode.insertBefore(wrapper, origInput.nextSibling);
+
+    function syncToOriginal() {
+      const typeVal = select.value;
+      const rawArea = areaInput.value.trim();
+      const areaText = rawArea ? rawArea : "〇〇.〇〇";
+      origInput.value = `${typeVal}（専有面積：${areaText}㎡）`;
+      origInput.dispatchEvent(new Event("input", { bubbles: true }));
+      origInput.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+
+    function syncFromOriginal() {
+      const val = origInput.value || "";
+      const typeMatch = val.match(/^([^\s（(]+)/);
+      if (typeMatch) {
+        const found = typeMatch[1];
+        const exists = Array.from(select.options).some(o => o.value === found);
+        if (!exists) {
+          const customOpt = document.createElement("option");
+          customOpt.value = found;
+          customOpt.textContent = found;
+          select.appendChild(customOpt);
+        }
+        select.value = found;
+      }
+      const areaMatch = val.match(/専有面積[：:]\s*([0-9.]+)\s*㎡/);
+      if (areaMatch) {
+        areaInput.value = areaMatch[1];
+      }
+    }
+
+    select.addEventListener("change", syncToOriginal);
+    areaInput.addEventListener("input", syncToOriginal);
+
+    // AI読込などでorigInput.valueが外部から書き換えられた時もUIに反映
+    const valDesc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+    Object.defineProperty(origInput, "value", {
+      get() {
+        return valDesc.get.call(this);
+      },
+      set(v) {
+        valDesc.set.call(this, v);
+        syncFromOriginal();
+      }
+    });
+
+    if (origInput.value) {
+      syncFromOriginal();
+    } else {
+      syncToOriginal();
+    }
+  }
+
+  // 物件構造プルダウン（RC造 / SRC造）＋後ろのテキスト連動UI
+  function setupStructureSelector() {
+    const origInput = document.getElementById("field-structure");
+    if (!origInput || origInput.dataset.enhanced === "1") return;
+    origInput.dataset.enhanced = "1";
+
+    origInput.style.display = "none";
+
+    const wrapper = document.createElement("div");
+    wrapper.className = "flex items-center gap-1.5 mt-0.5";
+
+    const select = document.createElement("select");
+    select.id = "field-structure-type";
+    select.className = "px-2 py-1.5 text-xs border border-slate-300 rounded bg-white focus:outline-none focus:border-[#45B6A5] shrink-0";
+    ["RC造", "SRC造", "S造", "木造", "その他"].forEach(opt => {
+      const o = document.createElement("option");
+      o.value = opt;
+      o.textContent = opt;
+      if (opt === "RC造") o.selected = true;
+      select.appendChild(o);
+    });
+
+    const detailInput = document.createElement("input");
+    detailInput.type = "text";
+    detailInput.id = "field-structure-detail";
+    detailInput.placeholder = "〇階建 〇階部分 総戸数〇戸";
+    detailInput.className = "w-full min-w-0 px-2 py-1.5 text-xs border border-slate-300 rounded bg-white focus:outline-none focus:border-[#45B6A5]";
+
+    wrapper.appendChild(select);
+    wrapper.appendChild(detailInput);
+    origInput.parentNode.insertBefore(wrapper, origInput.nextSibling);
+
+    function syncToOriginal() {
+      const typeVal = select.value;
+      const detailVal = detailInput.value.trim();
+      origInput.value = detailVal ? `${typeVal} ${detailVal}` : typeVal;
+      origInput.dispatchEvent(new Event("input", { bubbles: true }));
+      origInput.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+
+    function syncFromOriginal() {
+      const val = (origInput.value || "").trim();
+      const match = val.match(/^(SRC造|RC造|S造|鉄骨造|軽量鉄骨造|木造|ALC造|PC造|その他)\s*(.*)$/);
+      if (match) {
+        const found = match[1];
+        const exists = Array.from(select.options).some(o => o.value === found);
+        if (!exists) {
+          const customOpt = document.createElement("option");
+          customOpt.value = found;
+          customOpt.textContent = found;
+          select.appendChild(customOpt);
+        }
+        select.value = found;
+        detailInput.value = match[2] || "";
+      } else if (val) {
+        select.value = "その他";
+        detailInput.value = val.replace(/^その他\s*/, "");
+      }
+    }
+
+    select.addEventListener("change", syncToOriginal);
+    detailInput.addEventListener("input", syncToOriginal);
+
+    const valDesc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+    Object.defineProperty(origInput, "value", {
+      get() {
+        return valDesc.get.call(this);
+      },
+      set(v) {
+        valDesc.set.call(this, v);
+        syncFromOriginal();
+      }
+    });
+
+    if (origInput.value) {
+      syncFromOriginal();
+    } else {
+      syncToOriginal();
+    }
+  }
+
   window.addEventListener("load", () => {
+    setupLayoutSelector();
+    setupStructureSelector();
     fitAll();
     const obs = new MutationObserver(fitAll);
     const targets = [
@@ -4780,8 +4962,21 @@
     targets.forEach(el => {
       if (el) obs.observe(el, { childList: true, characterData: true, subtree: true });
     });
-  });
-  window.addEventListener("resize", fitAll);
-})();
+  });window.addEventListener("resize", fitAll);
+// ズーム「＋」「－」ボタンの判定をボタン表示・title基準で確実に5%刻み化
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest(".btn-slot-zoom-step");
+    if (!btn) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const slot = btn.dataset.slot;
+    const label = (btn.textContent || "").trim();
+    const title = btn.getAttribute("title") || "";
+    const isMinus = label === "－" || label === "-" || title.includes("縮小");
+    const step = isMinus ? -0.05 : 0.05;
+    if (typeof appState !== "undefined" && appState.transforms && appState.transforms[slot] && typeof setSlotZoom === "function") {
+      setSlotZoom(slot, appState.transforms[slot].scale + step);
+    }
+  }, true);})();
 </script></body>
 </html>
