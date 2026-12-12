@@ -4947,10 +4947,76 @@
       syncToOriginal();
     }
   }
+// 売買価格の右端に「万円」を固定表示＆入力欄は数字のみ編集
+  function setupPriceUnit() {
+    const priceInput = document.getElementById("field-price");
+    const viewPrice = document.getElementById("view-price");
+    if (!priceInput || !viewPrice || priceInput.dataset.unitEnhanced === "1") return;
+    priceInput.dataset.unitEnhanced = "1";// 図面側の価格ボックスを両端揃えにし、右端に「万円」を常に固定配置
+    const priceBox = viewPrice.parentNode;
+    if (priceBox) {
+      priceBox.style.display = "inline-flex";
+      priceBox.style.alignItems = "center";
+      priceBox.style.justifyContent = "space-between";
+      priceBox.style.minWidth = "72mm";
+      priceBox.style.gap = "6px";
+    }
+    viewPrice.style.flex = "1";
+    viewPrice.style.textAlign = "right";
 
+    if (!document.getElementById("view-price-unit")) {
+      const unitSpan = document.createElement("span");
+      unitSpan.id = "view-price-unit";
+      unitSpan.className = "price-unit";
+      unitSpan.textContent = "万円";
+      unitSpan.style.fontSize = "0.62em";
+      unitSpan.style.fontWeight = "700";
+      unitSpan.style.flexShrink = "0";
+      unitSpan.style.marginLeft = "2px";
+      priceBox.appendChild(unitSpan);
+    }
+    // 入力側の右隣にも「万円」ラベルを表示（数字だけ入力しやすいUI）
+    const inputWrap = document.createElement("div");
+    inputWrap.className = "flex items-center gap-1.5";
+    priceInput.parentNode.insertBefore(inputWrap, priceInput);
+    inputWrap.appendChild(priceInput);
+
+    const inputUnit = document.createElement("span");
+    inputUnit.className = "text-xs font-semibold text-slate-600 shrink-0";
+    inputUnit.textContent = "万円";
+    inputWrap.appendChild(inputUnit);
+
+    // 末尾に「万円」がついていたら自動除去（AI読込や手入力での二重表示防止）
+    function stripManYen(str) {
+      return (str || "").replace(/\s*万円\s*$/g, "").trim();
+    }
+
+    priceInput.addEventListener("input", () => {
+      const cleaned = stripManYen(priceInput.value);
+      if (priceInput.value !== cleaned) {
+        priceInput.value = cleaned;
+      }
+    });
+
+    const valDesc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+    Object.defineProperty(priceInput, "value", {
+      get() {
+        return valDesc.get.call(this);
+      },
+      set(v) {
+        valDesc.set.call(this, stripManYen(v));
+      }
+    });
+
+    // 初期値から「万円」を除去して再同期
+    const initialCleaned = stripManYen(priceInput.value);
+    valDesc.set.call(priceInput, initialCleaned);
+    priceInput.dispatchEvent(new Event("input", { bubbles: true }));
+  }
   window.addEventListener("load", () => {
     setupLayoutSelector();
     setupStructureSelector();
+    setupPriceUnit();
     fitAll();
     const obs = new MutationObserver(fitAll);
     const targets = [
