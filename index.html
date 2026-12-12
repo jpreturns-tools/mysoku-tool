@@ -4982,6 +4982,81 @@
       syncToOriginal();
     }
   }
+// 物件名横の階数・号室（数字入力＋「階 / 号室」プルダウンUI）
+  function setupFloorSelector() {
+    const origInput = document.getElementById("field-floor");
+    if (!origInput || origInput.dataset.enhanced === "1") return;
+    origInput.dataset.enhanced = "1";
+
+    origInput.style.display = "none";
+
+    const wrapper = document.createElement("div");
+    wrapper.className = "flex items-center gap-1 mt-0.5";
+
+    const numInput = document.createElement("input");
+    numInput.type = "text";
+    numInput.inputMode = "numeric";
+    numInput.id = "field-floor-num";
+    numInput.placeholder = "6";
+    numInput.className = "w-12 px-1.5 py-1.5 text-xs text-center border border-slate-300 rounded bg-white focus:outline-none focus:border-[#45B6A5] shrink-0";
+
+    const unitSelect = document.createElement("select");
+    unitSelect.id = "field-floor-unit";
+    unitSelect.className = "px-1.5 py-1.5 text-xs border border-slate-300 rounded bg-white focus:outline-none focus:border-[#45B6A5] shrink-0";
+    ["階", "号室"].forEach(opt => {
+      const o = document.createElement("option");
+      o.value = opt;
+      o.textContent = opt;
+      if (opt === "階") o.selected = true;
+      unitSelect.appendChild(o);
+    });
+
+    wrapper.appendChild(numInput);
+    wrapper.appendChild(unitSelect);
+    origInput.parentNode.insertBefore(wrapper, origInput.nextSibling);
+
+    function syncToOriginal() {
+      const numVal = numInput.value.trim();
+      origInput.value = numVal ? `${numVal}${unitSelect.value}` : "";
+      origInput.dispatchEvent(new Event("input", { bubbles: true }));
+      origInput.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+
+    function syncFromOriginal() {
+      const val = (origInput.value || "").trim();
+      if (!val) {
+        numInput.value = "";
+        return;
+      }
+      if (val.includes("号室")) {
+        unitSelect.value = "号室";
+        numInput.value = val.replace(/号室.*$/, "").trim();
+      } else if (val.includes("階")) {
+        unitSelect.value = "階";
+        numInput.value = val.replace(/階.*$/, "").trim();
+      } else {
+        numInput.value = val;
+      }
+    }
+
+    numInput.addEventListener("input", syncToOriginal);
+    unitSelect.addEventListener("change", syncToOriginal);
+
+    const valDesc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+    Object.defineProperty(origInput, "value", {
+      get() {
+        return valDesc.get.call(this);
+      },
+      set(v) {
+        valDesc.set.call(this, v);
+        syncFromOriginal();
+      }
+    });
+
+    if (origInput.value) {
+      syncFromOriginal();
+    }
+  }
 // 売買価格の右端に「万円」を固定表示＆入力欄は数字のみ編集
   function setupPriceUnit() {
     const priceInput = document.getElementById("field-price");
@@ -5084,6 +5159,7 @@
     setupLayoutSelector();
     setupStructureSelector();
     setupPriceUnit();
+    setupFloorSelector();
     fitAll();
     const obs = new MutationObserver(fitAll);
     const targets = [
