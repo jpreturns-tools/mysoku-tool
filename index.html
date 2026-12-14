@@ -5189,5 +5189,314 @@
       setSlotZoom(slot, appState.transforms[slot].scale + step);
     }
   }, true);})();
-</script></body>
+
+</script>
+<script>
+(function() {
+  // 既存の syncAllText を拡張し、otherFee と note でも改行（<br>）を確実に維持する
+  if (typeof textBindings !== "undefined") {
+    textBindings.forEach((b) => {
+      if (b.key === "otherFee" || b.key === "note") {
+        b.multiline = true;
+      }
+    });
+  }
+
+  // 1. 築年月：「年」と「月」を別枠で数字入力（横幅干渉なし）
+  function setupBuiltYearMonthSelector() {
+    const origInput = document.getElementById("field-built");
+    if (!origInput || origInput.dataset.ymEnhanced === "1") return;
+    origInput.dataset.ymEnhanced = "1";
+    origInput.style.display = "none";
+
+    const wrapper = document.createElement("div");
+    wrapper.className = "flex items-center gap-1 w-full";
+
+    const yearInput = document.createElement("input");
+    yearInput.type = "text";
+    yearInput.inputMode = "numeric";
+    yearInput.maxLength = 4;
+    yearInput.placeholder = "20〇〇";
+    yearInput.className = "w-full min-w-0 px-1.5 py-1.5 text-xs text-center border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-[#45B6A5]";
+
+    const yearLabel = document.createElement("span");
+    yearLabel.className = "text-[11px] font-semibold text-slate-600 shrink-0";
+    yearLabel.textContent = "年";
+
+    const monthInput = document.createElement("input");
+    monthInput.type = "text";
+    monthInput.inputMode = "numeric";
+    monthInput.maxLength = 2;
+    monthInput.placeholder = "〇";
+    monthInput.className = "w-9 px-1 py-1.5 text-xs text-center border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-[#45B6A5] shrink-0";
+
+    const monthLabel = document.createElement("span");
+    monthLabel.className = "text-[11px] font-semibold text-slate-600 shrink-0";
+    monthLabel.textContent = "月";
+
+    wrapper.appendChild(yearInput);
+    wrapper.appendChild(yearLabel);
+    wrapper.appendChild(monthInput);
+    wrapper.appendChild(monthLabel);
+    origInput.parentNode.insertBefore(wrapper, origInput.nextSibling);
+
+    const toHalfNum = (s) => (s || "").replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[^0-9]/g, "");
+
+    function syncToOriginal() {
+      const y = toHalfNum(yearInput.value);
+      const m = toHalfNum(monthInput.value);
+      if (yearInput.value !== y) yearInput.value = y;
+      if (monthInput.value !== m) monthInput.value = m;
+
+      if (y && m) {
+        origInput.value = `${y}年${m}月`;
+      } else if (y) {
+        origInput.value = `${y}年`;
+      } else if (m) {
+        origInput.value = `${m}月`;
+      } else {
+        origInput.value = "";
+      }
+      if (typeof syncAllText === "function") syncAllText();
+      if (typeof scheduleAutoSaveDraft === "function") scheduleAutoSaveDraft();
+    }
+
+    function syncFromOriginal() {
+      const val = (origInput.value || "").trim();
+      if (!val || val === "20〇〇年〇月") {
+        yearInput.value = "";
+        monthInput.value = "";
+        return;
+      }
+      const m = val.match(/([0-9０-９]{1,4})\s*年(?:\s*([0-9０-９]{1,2})\s*月)?/);
+      if (m) {
+        yearInput.value = toHalfNum(m[1]);
+        monthInput.value = m[2] ? toHalfNum(m[2]) : "";
+      } else {
+        yearInput.value = toHalfNum(val);
+        monthInput.value = "";
+      }
+    }
+
+    yearInput.addEventListener("input", syncToOriginal);
+    monthInput.addEventListener("input", syncToOriginal);
+
+    const valDesc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+    Object.defineProperty(origInput, "value", {
+      get() { return valDesc.get.call(this); },
+      set(v) {
+        valDesc.set.call(this, v);
+        syncFromOriginal();
+      }
+    });
+
+    syncFromOriginal();
+  }
+
+  // 2. 賃料・管理費・修繕積立金：数字だけの入力でカンマ＋「円 / 月」を即時反映
+  function setupMonthlyFeeNumericInput(fieldId, defaultPlaceholder) {
+    const origInput = document.getElementById(fieldId);
+    if (!origInput || origInput.dataset.numFeeEnhanced === "1") return;
+    origInput.dataset.numFeeEnhanced = "1";
+    origInput.style.display = "none";
+
+    const wrap = document.createElement("div");
+    wrap.className = "flex items-center border border-slate-300 rounded-lg bg-white px-2 py-1 focus-within:border-[#45B6A5]";
+
+    const numInput = document.createElement("input");
+    numInput.type = "text";
+    numInput.inputMode = "numeric";
+    numInput.placeholder = defaultPlaceholder;
+    numInput.className = "w-full min-w-0 text-xs bg-transparent focus:outline-none";
+
+    const unitSpan = document.createElement("span");
+    unitSpan.className = "text-[11px] text-slate-500 shrink-0 ml-1 select-none";
+    unitSpan.textContent = "円 / 月";
+
+    wrap.appendChild(numInput);
+    wrap.appendChild(unitSpan);
+    origInput.parentNode.insertBefore(wrap, origInput.nextSibling);
+
+    function formatYenPerMonth(raw) {
+      const trimmed = (raw || "").trim();
+      if (!trimmed) return "";
+      const half = trimmed.replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+      if (/^[0-9,]+$/.test(half)) {
+        const digits = half.replace(/,/g, "");
+        if (!digits) return "";
+        return `${Number(digits).toLocaleString("ja-JP")}円 / 月`;
+      }
+      return trimmed;
+    }
+
+    function syncToOriginal() {
+      const formatted = formatYenPerMonth(numInput.value);
+      const isTextOnly = numInput.value.trim() !== "" && !/^[0-9０-９,]+$/.test(numInput.value.trim());
+      unitSpan.style.display = isTextOnly ? "none" : "inline";
+      origInput.value = formatted;
+      if (typeof syncAllText === "function") syncAllText();
+      if (typeof scheduleAutoSaveDraft === "function") scheduleAutoSaveDraft();
+    }
+
+    function syncFromOriginal() {
+      const val = (origInput.value || "").trim();
+      if (!val || val.includes("〇")) {
+        numInput.value = "";
+        unitSpan.style.display = "inline";
+        return;
+      }
+      const m = val.match(/^([0-9０-９,]+)\s*円(?:\s*\/\s*月)?$/);
+      if (m) {
+        numInput.value = m[1].replace(/,/g, "");
+        unitSpan.style.display = "inline";
+      } else {
+        numInput.value = val;
+        unitSpan.style.display = "none";
+      }
+    }
+
+    numInput.addEventListener("input", syncToOriginal);
+
+    const valDesc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+    Object.defineProperty(origInput, "value", {
+      get() { return valDesc.get.call(this); },
+      set(v) {
+        valDesc.set.call(this, v);
+        syncFromOriginal();
+      }
+    });
+
+    syncFromOriginal();
+  }
+
+  // 3. その他費用・備考欄：箇条書きシステム（改行即時反映＆中黒重複防止）
+  function setupBulletListField(fieldId, viewId) {
+    const origInput = document.getElementById(fieldId);
+    const viewEl = document.getElementById(viewId);
+    if (!origInput || origInput.dataset.bulletEnhanced === "1") return;
+    origInput.dataset.bulletEnhanced = "1";
+
+    function renderToView() {
+      if (!viewEl) return;
+      const val = textarea.value || "";
+      viewEl.innerHTML = val
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/\n/g, "<br>");
+      if (typeof autoFitSpecTexts === "function") {
+        autoFitSpecTexts();
+      }
+    }
+
+    const textarea = document.createElement("textarea");
+    textarea.id = origInput.id;
+    textarea.rows = 1;
+    textarea.value = origInput.value;
+    textarea.className = "w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-[#45B6A5] leading-snug resize-y";
+
+    const labelEl = origInput.parentNode.querySelector("label");
+    if (labelEl) {
+      const headerRow = document.createElement("div");
+      headerRow.className = "flex items-center justify-between mb-1";
+      labelEl.classList.remove("mb-1");
+      origInput.parentNode.insertBefore(headerRow, labelEl);
+      headerRow.appendChild(labelEl);
+
+      const bulletBtn = document.createElement("button");
+      bulletBtn.type = "button";
+      bulletBtn.className = "px-1.5 py-0.5 text-[10px] font-bold bg-[#F2F9F8] hover:bg-[#45B6A5] text-[#1C625A] hover:text-white border border-[#45B6A5]/70 rounded transition cursor-pointer shrink-0";
+      bulletBtn.textContent = "＋ 箇条書き";
+      bulletBtn.title = "箇条書き項目（・）を追加します";
+      headerRow.appendChild(bulletBtn);
+
+      bulletBtn.addEventListener("click", () => {
+        let cur = textarea.value.trim();
+        // 初期ダミー文字が入っている場合は消してから「・」を開始
+        if (cur === "〇,〇〇〇円 / 月" || cur === "特記事項なし" || cur === "・特記事項なし") {
+          textarea.value = "・";
+        } else if (!cur) {
+          textarea.value = "・";
+        } else {
+          // 既存行の先頭「・」重複を防ぎつつ新しい行を追加
+          const lines = textarea.value.split("\n").map((l) => {
+            const t = l.trim();
+            if (!t) return "";
+            return "・" + t.replace(/^[・\s]+/, "");
+          }).filter(Boolean);
+          textarea.value = `${lines.join("\n")}\n・`;
+        }
+        adjustRows();
+        renderToView();
+        if (typeof scheduleAutoSaveDraft === "function") scheduleAutoSaveDraft();
+        textarea.focus();
+        textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+      });
+    }
+
+    function adjustRows() {
+      const lineCount = (textarea.value || "").split("\n").length;
+      textarea.rows = Math.min(4, Math.max(1, lineCount));
+    }
+
+    // 箇条書き入力中にEnterキーを押したときも自動で次の行に「・」を挿入
+    textarea.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.isComposing) {
+        const start = textarea.selectionStart;
+        const before = textarea.value.slice(0, start);
+        const currentLine = before.split("\n").pop() || "";
+        if (currentLine.trim().startsWith("・")) {
+          e.preventDefault();
+          const after = textarea.value.slice(textarea.selectionEnd);
+          textarea.value = `${before}\n・${after}`;
+          const nextPos = start + 2;
+          textarea.setSelectionRange(nextPos, nextPos);
+          adjustRows();
+          renderToView();
+          if (typeof scheduleAutoSaveDraft === "function") scheduleAutoSaveDraft();
+        }
+      }
+    });
+
+    origInput.parentNode.replaceChild(textarea, origInput);
+
+    textarea.addEventListener("input", () => {
+      adjustRows();
+      renderToView();
+      if (typeof scheduleAutoSaveDraft === "function") scheduleAutoSaveDraft();
+    });
+
+    const valDesc = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value");
+    Object.defineProperty(textarea, "value", {
+      get() { return valDesc.get.call(this); },
+      set(v) {
+        valDesc.set.call(this, v);
+        adjustRows();
+        renderToView();
+      }
+    });
+
+    adjustRows();
+    renderToView();
+  }
+
+  function initCustomEnhancements() {
+    setupBuiltYearMonthSelector();
+    setupMonthlyFeeNumericInput("field-rent", "例：142000");
+    setupMonthlyFeeNumericInput("field-mgmt", "例：17350");
+    setupMonthlyFeeNumericInput("field-repair", "例：5000");
+    setupBulletListField("field-other-fee", "view-other-fee");
+    setupBulletListField("field-note", "view-note");
+  }
+
+  // ページ読み込み待ちをせず即座に実行し、既存のloadイベントとも同期
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initCustomEnhancements);
+  } else {
+    initCustomEnhancements();
+  }
+  window.addEventListener("load", initCustomEnhancements);
+})();
+</script>
+</body>
 </html>
