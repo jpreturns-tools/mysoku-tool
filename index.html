@@ -5369,7 +5369,191 @@
     syncFromOriginal();
   }
 
-  // 3. その他費用・備考欄：箇条書きシステム（改行即時反映＆中黒重複防止）
+  // 3. その他費用：通常時は数字のみ入力（〇,〇〇〇 円/月）、「＋ 箇条書き」押下時のみ自由記入モードに切替
+  function setupOtherFeeHybridField() {
+    const origInput = document.getElementById("field-other-fee");
+    const viewEl = document.getElementById("view-other-fee");
+    if (!origInput || origInput.dataset.otherFeeEnhanced === "1") return;
+    origInput.dataset.otherFeeEnhanced = "1";
+    origInput.style.display = "none";
+
+    let isBulletMode = false;
+
+    const labelEl = origInput.parentNode.querySelector("label");
+    let modeBtn = null;
+    if (labelEl) {
+      const headerRow = document.createElement("div");
+      headerRow.className = "flex items-center justify-between mb-1";
+      labelEl.classList.remove("mb-1");
+      origInput.parentNode.insertBefore(headerRow, labelEl);
+      headerRow.appendChild(labelEl);
+
+      modeBtn = document.createElement("button");
+      modeBtn.type = "button";
+      modeBtn.className = "px-1.5 py-0.5 text-[10px] font-bold bg-[#F2F9F8] hover:bg-[#45B6A5] text-[#1C625A] hover:text-white border border-[#45B6A5]/70 rounded transition cursor-pointer shrink-0";
+      modeBtn.textContent = "＋ 箇条書き";
+      headerRow.appendChild(modeBtn);
+    }
+
+    // 通常時用：数字入力ボックス
+    const numWrap = document.createElement("div");
+    numWrap.className = "flex items-center border border-slate-300 rounded-lg bg-white px-2 py-1 focus-within:border-[#45B6A5]";
+
+    const numInput = document.createElement("input");
+    numInput.type = "text";
+    numInput.inputMode = "numeric";
+    numInput.placeholder = "〇,〇〇〇";
+    numInput.className = "w-full min-w-0 text-xs bg-transparent focus:outline-none";
+
+    const unitSpan = document.createElement("span");
+    unitSpan.className = "text-[11px] text-slate-500 shrink-0 ml-1 select-none";
+    unitSpan.textContent = "円 / 月";
+
+    numWrap.appendChild(numInput);
+    numWrap.appendChild(unitSpan);
+    origInput.parentNode.insertBefore(numWrap, origInput.nextSibling);
+
+    // 箇条書き時用：自由入力テキストエリア
+    const bulletArea = document.createElement("textarea");
+    bulletArea.rows = 2;
+    bulletArea.placeholder = "・駐輪場代：500円/月";
+    bulletArea.className = "hidden w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-[#45B6A5] leading-snug resize-y";
+    origInput.parentNode.insertBefore(bulletArea, numWrap.nextSibling);
+
+    function renderToView() {
+      if (!viewEl) return;
+      const val = origInput.value || "";
+      viewEl.innerHTML = val
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/\n/g, "<br>");
+      if (typeof autoFitSpecTexts === "function") {
+        autoFitSpecTexts();
+      }
+    }
+
+    function setBulletMode(enable) {
+      isBulletMode = enable;
+      if (enable) {
+        numWrap.classList.add("hidden");
+        bulletArea.classList.remove("hidden");
+        if (modeBtn) modeBtn.textContent = "数値入力に戻す";
+      } else {
+        bulletArea.classList.add("hidden");
+        numWrap.classList.remove("hidden");
+        if (modeBtn) modeBtn.textContent = "＋ 箇条書き";
+      }
+    }
+
+    function adjustBulletRows() {
+      const lineCount = (bulletArea.value || "").split("\n").length;
+      bulletArea.rows = Math.min(4, Math.max(2, lineCount));
+    }
+
+    function syncNumericToOriginal() {
+      const trimmed = (numInput.value || "").trim();
+      if (!trimmed) {
+        origInput.value = "";
+      } else {
+        const half = trimmed.replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+        if (/^[0-9,]+$/.test(half)) {
+          const digits = half.replace(/,/g, "");
+          origInput.value = digits ? `${Number(digits).toLocaleString("ja-JP")}円 / 月` : "";
+        } else {
+          origInput.value = trimmed;
+        }
+      }
+      renderToView();
+      if (typeof scheduleAutoSaveDraft === "function") scheduleAutoSaveDraft();
+    }
+
+    function syncBulletToOriginal() {
+      origInput.value = bulletArea.value;
+      adjustBulletRows();
+      renderToView();
+      if (typeof scheduleAutoSaveDraft === "function") scheduleAutoSaveDraft();
+    }
+
+    function syncFromOriginal() {
+      const val = (origInput.value || "").trim();
+      if (!val || val === "〇,〇〇〇円 / 月") {
+        setBulletMode(false);
+        numInput.value = "";
+        bulletArea.value = "";
+        renderToView();
+        return;
+      }
+      const pureNumMatch = val.match(/^([0-9０-９,]+)\s*円(?:\s*\/\s*月)?$/);
+      if (pureNumMatch && !val.includes("\n") && !val.startsWith("・")) {
+        setBulletMode(false);
+        numInput.value = pureNumMatch[1].replace(/,/g, "");
+      } else {
+        setBulletMode(true);
+        bulletArea.value = val;
+        adjustBulletRows();
+      }
+      renderToView();
+    }
+
+    if (modeBtn) {
+      modeBtn.addEventListener("click", () => {
+        if (!isBulletMode) {
+          const currentFormatted = (origInput.value || "").trim();
+          setBulletMode(true);
+          if (!currentFormatted || currentFormatted === "〇,〇〇〇円 / 月") {
+            bulletArea.value = "・";
+          } else {
+            const clean = currentFormatted.replace(/^[・\s]+/, "");
+            bulletArea.value = `・${clean}\n・`;
+          }
+          syncBulletToOriginal();
+          bulletArea.focus();
+          bulletArea.setSelectionRange(bulletArea.value.length, bulletArea.value.length);
+        } else {
+          // 数値入力に戻す
+          const firstLine = (bulletArea.value || "").split("\n")[0] || "";
+          const digitsMatch = firstLine.match(/([0-9０-９,]+)/);
+          setBulletMode(false);
+          numInput.value = digitsMatch ? digitsMatch[1].replace(/,/g, "") : "";
+          syncNumericToOriginal();
+          numInput.focus();
+        }
+      });
+    }
+
+    numInput.addEventListener("input", syncNumericToOriginal);
+    bulletArea.addEventListener("input", syncBulletToOriginal);
+
+    bulletArea.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.isComposing) {
+        const start = bulletArea.selectionStart;
+        const before = bulletArea.value.slice(0, start);
+        const currentLine = before.split("\n").pop() || "";
+        if (currentLine.trim().startsWith("・")) {
+          e.preventDefault();
+          const after = bulletArea.value.slice(bulletArea.selectionEnd);
+          bulletArea.value = `${before}\n・${after}`;
+          const nextPos = start + 2;
+          bulletArea.setSelectionRange(nextPos, nextPos);
+          syncBulletToOriginal();
+        }
+      }
+    });
+
+    const valDesc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+    Object.defineProperty(origInput, "value", {
+      get() { return valDesc.get.call(this); },
+      set(v) {
+        valDesc.set.call(this, v);
+        syncFromOriginal();
+      }
+    });
+
+    syncFromOriginal();
+  }
+
+  // 4. 備考欄：箇条書きシステム（改行即時反映＆中黒重複防止）
   function setupBulletListField(fieldId, viewId) {
     const origInput = document.getElementById(fieldId);
     const viewEl = document.getElementById(viewId);
@@ -5412,13 +5596,9 @@
 
       bulletBtn.addEventListener("click", () => {
         let cur = textarea.value.trim();
-        // 初期ダミー文字が入っている場合は消してから「・」を開始
-        if (cur === "〇,〇〇〇円 / 月" || cur === "特記事項なし" || cur === "・特記事項なし") {
-          textarea.value = "・";
-        } else if (!cur) {
+        if (cur === "特記事項なし" || cur === "・特記事項なし" || !cur) {
           textarea.value = "・";
         } else {
-          // 既存行の先頭「・」重複を防ぎつつ新しい行を追加
           const lines = textarea.value.split("\n").map((l) => {
             const t = l.trim();
             if (!t) return "";
@@ -5439,7 +5619,6 @@
       textarea.rows = Math.min(4, Math.max(1, lineCount));
     }
 
-    // 箇条書き入力中にEnterキーを押したときも自動で次の行に「・」を挿入
     textarea.addEventListener("keydown", (e) => {
       if (e.key === "Enter" && !e.isComposing) {
         const start = textarea.selectionStart;
@@ -5482,14 +5661,13 @@
 
   function initCustomEnhancements() {
     setupBuiltYearMonthSelector();
-    setupMonthlyFeeNumericInput("field-rent", "例：142000");
-    setupMonthlyFeeNumericInput("field-mgmt", "例：17350");
-    setupMonthlyFeeNumericInput("field-repair", "例：5000");
-    setupBulletListField("field-other-fee", "view-other-fee");
+    setupMonthlyFeeNumericInput("field-rent", "〇〇,〇〇〇");
+    setupMonthlyFeeNumericInput("field-mgmt", "〇,〇〇〇");
+    setupMonthlyFeeNumericInput("field-repair", "〇,〇〇〇");
+    setupOtherFeeHybridField();
     setupBulletListField("field-note", "view-note");
   }
 
-  // ページ読み込み待ちをせず即座に実行し、既存のloadイベントとも同期
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", initCustomEnhancements);
   } else {
