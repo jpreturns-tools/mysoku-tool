@@ -5193,7 +5193,6 @@
 </script>
 <script>
 (function() {
-  // 既存の syncAllText を拡張し、otherFee と note でも改行（<br>）を確実に維持する
   if (typeof textBindings !== "undefined") {
     textBindings.forEach((b) => {
       if (b.key === "otherFee" || b.key === "note") {
@@ -5369,7 +5368,7 @@
     syncFromOriginal();
   }
 
-  // 3. その他費用：通常時は数字のみ入力（〇,〇〇〇 円/月）、「＋ 箇条書き」押下時のみ自由記入モードに切替
+  // 3. その他費用：通常時数字入力 ＋ 箇条書き ＋「不要（図面から行ごと非表示）」モード
   function setupOtherFeeHybridField() {
     const origInput = document.getElementById("field-other-fee");
     const viewEl = document.getElementById("view-other-fee");
@@ -5377,25 +5376,43 @@
     origInput.dataset.otherFeeEnhanced = "1";
     origInput.style.display = "none";
 
+    const specTd = viewEl ? viewEl.closest(".spec-td") : null;
+    const specTh = specTd ? specTd.previousElementSibling : null;
+    const specZone = specTd ? specTd.closest(".spec-zone") : null;
+
     let isBulletMode = false;
+    let isHiddenMode = false;
 
     const labelEl = origInput.parentNode.querySelector("label");
     let modeBtn = null;
+    let hideBtn = null;
+
     if (labelEl) {
       const headerRow = document.createElement("div");
-      headerRow.className = "flex items-center justify-between mb-1";
+      headerRow.className = "flex items-center justify-between gap-1 mb-1";
       labelEl.classList.remove("mb-1");
       origInput.parentNode.insertBefore(headerRow, labelEl);
       headerRow.appendChild(labelEl);
 
+      const btnGroup = document.createElement("div");
+      btnGroup.className = "flex items-center gap-1 shrink-0";
+
       modeBtn = document.createElement("button");
       modeBtn.type = "button";
-      modeBtn.className = "px-1.5 py-0.5 text-[10px] font-bold bg-[#F2F9F8] hover:bg-[#45B6A5] text-[#1C625A] hover:text-white border border-[#45B6A5]/70 rounded transition cursor-pointer shrink-0";
+      modeBtn.className = "px-1.5 py-0.5 text-[10px] font-bold bg-[#F2F9F8] hover:bg-[#45B6A5] text-[#1C625A] hover:text-white border border-[#45B6A5]/70 rounded transition cursor-pointer";
       modeBtn.textContent = "＋ 箇条書き";
-      headerRow.appendChild(modeBtn);
+
+      hideBtn = document.createElement("button");
+      hideBtn.type = "button";
+      hideBtn.className = "px-1.5 py-0.5 text-[10px] font-bold bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-300 hover:border-rose-300 rounded transition cursor-pointer";
+      hideBtn.textContent = "不要";
+      hideBtn.title = "図面の「その他費用」の行を非表示にします";
+
+      btnGroup.appendChild(modeBtn);
+      btnGroup.appendChild(hideBtn);
+      headerRow.appendChild(btnGroup);
     }
 
-    // 通常時用：数字入力ボックス
     const numWrap = document.createElement("div");
     numWrap.className = "flex items-center border border-slate-300 rounded-lg bg-white px-2 py-1 focus-within:border-[#45B6A5]";
 
@@ -5413,12 +5430,53 @@
     numWrap.appendChild(unitSpan);
     origInput.parentNode.insertBefore(numWrap, origInput.nextSibling);
 
-    // 箇条書き時用：自由入力テキストエリア
     const bulletArea = document.createElement("textarea");
     bulletArea.rows = 2;
     bulletArea.placeholder = "・駐輪場代：500円/月";
     bulletArea.className = "hidden w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-[#45B6A5] leading-snug resize-y";
     origInput.parentNode.insertBefore(bulletArea, numWrap.nextSibling);
+
+    const hiddenNotice = document.createElement("div");
+    hiddenNotice.className = "hidden px-2.5 py-1.5 text-[11px] text-slate-400 bg-slate-100 border border-slate-200 rounded-lg text-center select-none";
+    hiddenNotice.textContent = "記載なし（図面から非表示中）";
+    origInput.parentNode.insertBefore(hiddenNotice, bulletArea.nextSibling);
+
+    function applyRowVisibility() {
+      if (specTh) specTh.style.display = isHiddenMode ? "none" : "";
+      if (specTd) specTd.style.display = isHiddenMode ? "none" : "";
+      if (specZone) {
+        specZone.style.gridTemplateRows = isHiddenMode ? "repeat(10, 1fr)" : "repeat(11, 1fr)";
+      }
+      if (typeof autoFitSpecTexts === "function") {
+        requestAnimationFrame(autoFitSpecTexts);
+      }
+    }
+
+    function setHiddenMode(hide, skipSave) {
+      isHiddenMode = hide;
+      if (hide) {
+        numWrap.classList.add("hidden");
+        bulletArea.classList.add("hidden");
+        hiddenNotice.classList.remove("hidden");
+        if (modeBtn) modeBtn.classList.add("hidden");
+        if (hideBtn) {
+          hideBtn.textContent = "戻す";
+          hideBtn.className = "px-1.5 py-0.5 text-[10px] font-bold bg-[#1C625A] text-white border border-[#1C625A] rounded transition cursor-pointer";
+        }
+      } else {
+        hiddenNotice.classList.add("hidden");
+        if (modeBtn) modeBtn.classList.remove("hidden");
+        if (hideBtn) {
+          hideBtn.textContent = "不要";
+          hideBtn.className = "px-1.5 py-0.5 text-[10px] font-bold bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-300 hover:border-rose-300 rounded transition cursor-pointer";
+        }
+        setBulletMode(isBulletMode);
+      }
+      applyRowVisibility();
+      if (!skipSave && typeof scheduleAutoSaveDraft === "function") {
+        scheduleAutoSaveDraft();
+      }
+    }
 
     function renderToView() {
       if (!viewEl) return;
@@ -5435,6 +5493,7 @@
 
     function setBulletMode(enable) {
       isBulletMode = enable;
+      if (isHiddenMode) return;
       if (enable) {
         numWrap.classList.add("hidden");
         bulletArea.classList.remove("hidden");
@@ -5477,6 +5536,13 @@
 
     function syncFromOriginal() {
       const val = (origInput.value || "").trim();
+      if (val === "__HIDDEN__") {
+        setHiddenMode(true, true);
+        return;
+      }
+      if (isHiddenMode && val !== "" && val !== "〇,〇〇〇円 / 月") {
+        setHiddenMode(false, true);
+      }
       if (!val || val === "〇,〇〇〇円 / 月") {
         setBulletMode(false);
         numInput.value = "";
@@ -5496,12 +5562,33 @@
       renderToView();
     }
 
+    if (hideBtn) {
+      hideBtn.addEventListener("click", () => {
+        if (!isHiddenMode) {
+          setHiddenMode(true, false);
+          if (typeof showToast === "function") {
+            showToast("「その他費用」を図面から非表示にしました");
+          }
+        } else {
+          setHiddenMode(false, false);
+          if (isBulletMode) {
+            syncBulletToOriginal();
+          } else {
+            syncNumericToOriginal();
+          }
+          if (typeof showToast === "function") {
+            showToast("「その他費用」の欄を再表示しました");
+          }
+        }
+      });
+    }
+
     if (modeBtn) {
       modeBtn.addEventListener("click", () => {
         if (!isBulletMode) {
           const currentFormatted = (origInput.value || "").trim();
           setBulletMode(true);
-          if (!currentFormatted || currentFormatted === "〇,〇〇〇円 / 月") {
+          if (!currentFormatted || currentFormatted === "〇,〇〇〇円 / 月" || currentFormatted === "__HIDDEN__") {
             bulletArea.value = "・";
           } else {
             const clean = currentFormatted.replace(/^[・\s]+/, "");
@@ -5511,7 +5598,6 @@
           bulletArea.focus();
           bulletArea.setSelectionRange(bulletArea.value.length, bulletArea.value.length);
         } else {
-          // 数値入力に戻す
           const firstLine = (bulletArea.value || "").split("\n")[0] || "";
           const digitsMatch = firstLine.match(/([0-9０-９,]+)/);
           setBulletMode(false);
@@ -5549,6 +5635,29 @@
         syncFromOriginal();
       }
     });
+
+    if (typeof buildProjectSnapshotData === "function") {
+      const _prevBuild = buildProjectSnapshotData;
+      buildProjectSnapshotData = function() {
+        const snap = _prevBuild();
+        snap.otherFeeHidden = isHiddenMode;
+        return snap;
+      };
+    }
+    if (typeof applyProjectSnapshotData === "function") {
+      const _prevApply = applyProjectSnapshotData;
+      applyProjectSnapshotData = function(data) {
+        _prevApply(data);
+        setHiddenMode(Boolean(data && data.otherFeeHidden), true);
+      };
+    }
+    if (typeof resetToDefault === "function") {
+      const _prevReset = resetToDefault;
+      resetToDefault = function() {
+        _prevReset();
+        setHiddenMode(false, true);
+      };
+    }
 
     syncFromOriginal();
   }
