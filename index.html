@@ -4844,6 +4844,8 @@
       const areaMatch = val.match(/専有面積[：:]\s*([0-9.]+)\s*㎡/);
       if (areaMatch) {
         areaInput.value = areaMatch[1];
+　　　} else {
+　　　　areaInput.value = "";
       }
     }
 
@@ -5444,9 +5446,7 @@
     function applyRowVisibility() {
       if (specTh) specTh.style.display = isHiddenMode ? "none" : "";
       if (specTd) specTd.style.display = isHiddenMode ? "none" : "";
-      if (specZone) {
-        specZone.style.gridTemplateRows = isHiddenMode ? "repeat(10, 1fr)" : "repeat(11, 1fr)";
-      }
+      updateSpecZoneGridRows();
       if (typeof autoFitSpecTexts === "function") {
         requestAnimationFrame(autoFitSpecTexts);
       }
@@ -5663,11 +5663,33 @@
   }
 
   // 4. 備考欄：箇条書きシステム（改行即時反映＆中黒重複防止）
+  // 右側テーブルの表示行数（11行 / 10行 / 9行）を「その他費用」「備考」の非表示状態から自動計算
+  function updateSpecZoneGridRows() {
+    const specZone = document.querySelector(".spec-zone");
+    if (!specZone) return;
+    let hiddenCount = 0;
+    const otherTd = document.getElementById("view-other-fee")?.closest(".spec-td");
+    const noteTd = document.getElementById("view-note")?.closest(".spec-td");
+    if (otherTd && otherTd.style.display === "none") hiddenCount++;
+    if (noteTd && noteTd.style.display === "none") hiddenCount++;
+    specZone.style.gridTemplateRows = `repeat(${11 - hiddenCount}, 1fr)`;
+    if (typeof autoFitSpecTexts === "function") {
+      requestAnimationFrame(autoFitSpecTexts);
+    }
+  }
+
+  // 4. 備考欄：箇条書きシステム（改行即時反映＆中黒重複防止）＋「不要（図面から行ごと非表示）」モード
   function setupBulletListField(fieldId, viewId) {
     const origInput = document.getElementById(fieldId);
     const viewEl = document.getElementById(viewId);
     if (!origInput || origInput.dataset.bulletEnhanced === "1") return;
     origInput.dataset.bulletEnhanced = "1";
+
+    const specTd = viewEl ? viewEl.closest(".spec-td") : null;
+    const specTh = specTd ? specTd.previousElementSibling : null;
+    let isHiddenMode = false;
+    let bulletBtn = null;
+    let hideBtn = null;
 
     function renderToView() {
       if (!viewEl) return;
@@ -5688,20 +5710,36 @@
     textarea.value = origInput.value;
     textarea.className = "w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-[#45B6A5] leading-snug resize-y";
 
+    const hiddenNotice = document.createElement("div");
+    hiddenNotice.className = "hidden px-2.5 py-1.5 text-[11px] text-slate-400 bg-slate-100 border border-slate-200 rounded-lg text-center select-none";
+    hiddenNotice.textContent = "記載なし（図面から非表示中）";
+
     const labelEl = origInput.parentNode.querySelector("label");
     if (labelEl) {
       const headerRow = document.createElement("div");
-      headerRow.className = "flex items-center justify-between mb-1";
+      headerRow.className = "flex items-center justify-between gap-1 mb-1";
       labelEl.classList.remove("mb-1");
       origInput.parentNode.insertBefore(headerRow, labelEl);
       headerRow.appendChild(labelEl);
 
-      const bulletBtn = document.createElement("button");
+      const btnGroup = document.createElement("div");
+      btnGroup.className = "flex items-center gap-1 shrink-0";
+
+      bulletBtn = document.createElement("button");
       bulletBtn.type = "button";
       bulletBtn.className = "px-1.5 py-0.5 text-[10px] font-bold bg-[#F2F9F8] hover:bg-[#45B6A5] text-[#1C625A] hover:text-white border border-[#45B6A5]/70 rounded transition cursor-pointer shrink-0";
       bulletBtn.textContent = "＋ 箇条書き";
       bulletBtn.title = "箇条書き項目（・）を追加します";
-      headerRow.appendChild(bulletBtn);
+
+      hideBtn = document.createElement("button");
+      hideBtn.type = "button";
+      hideBtn.className = "px-1.5 py-0.5 text-[10px] font-bold bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-300 hover:border-rose-300 rounded transition cursor-pointer shrink-0";
+      hideBtn.textContent = "不要";
+      hideBtn.title = "図面の「備考」の行を非表示にします";
+
+      btnGroup.appendChild(bulletBtn);
+      btnGroup.appendChild(hideBtn);
+      headerRow.appendChild(btnGroup);
 
       bulletBtn.addEventListener("click", () => {
         let cur = textarea.value.trim();
@@ -5721,6 +5759,48 @@
         textarea.focus();
         textarea.setSelectionRange(textarea.value.length, textarea.value.length);
       });
+
+      hideBtn.addEventListener("click", () => {
+        if (!isHiddenMode) {
+          setHiddenMode(true, false);
+          if (typeof showToast === "function") {
+            showToast("「備考」を図面から非表示にしました");
+          }
+        } else {
+          setHiddenMode(false, false);
+          renderToView();
+          if (typeof showToast === "function") {
+            showToast("「備考」の欄を再表示しました");
+          }
+        }
+      });
+    }
+
+    function setHiddenMode(hide, skipSave) {
+      isHiddenMode = hide;
+      if (hide) {
+        textarea.classList.add("hidden");
+        hiddenNotice.classList.remove("hidden");
+        if (bulletBtn) bulletBtn.classList.add("hidden");
+        if (hideBtn) {
+          hideBtn.textContent = "戻す";
+          hideBtn.className = "px-1.5 py-0.5 text-[10px] font-bold bg-[#1C625A] text-white border border-[#1C625A] rounded transition cursor-pointer shrink-0";
+        }
+      } else {
+        hiddenNotice.classList.add("hidden");
+        textarea.classList.remove("hidden");
+        if (bulletBtn) bulletBtn.classList.remove("hidden");
+        if (hideBtn) {
+          hideBtn.textContent = "不要";
+          hideBtn.className = "px-1.5 py-0.5 text-[10px] font-bold bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-300 hover:border-rose-300 rounded transition cursor-pointer shrink-0";
+        }
+      }
+      if (specTh) specTh.style.display = isHiddenMode ? "none" : "";
+      if (specTd) specTd.style.display = isHiddenMode ? "none" : "";
+      updateSpecZoneGridRows();
+      if (!skipSave && typeof scheduleAutoSaveDraft === "function") {
+        scheduleAutoSaveDraft();
+      }
     }
 
     function adjustRows() {
@@ -5747,6 +5827,7 @@
     });
 
     origInput.parentNode.replaceChild(textarea, origInput);
+    textarea.parentNode.insertBefore(hiddenNotice, textarea.nextSibling);
 
     textarea.addEventListener("input", () => {
       adjustRows();
@@ -5763,6 +5844,29 @@
         renderToView();
       }
     });
+
+    if (typeof buildProjectSnapshotData === "function") {
+      const _prevBuild = buildProjectSnapshotData;
+      buildProjectSnapshotData = function() {
+        const snap = _prevBuild();
+        snap.noteHidden = isHiddenMode;
+        return snap;
+      };
+    }
+    if (typeof applyProjectSnapshotData === "function") {
+      const _prevApply = applyProjectSnapshotData;
+      applyProjectSnapshotData = function(data) {
+        _prevApply(data);
+        setHiddenMode(Boolean(data && data.noteHidden), true);
+      };
+    }
+    if (typeof resetToDefault === "function") {
+      const _prevReset = resetToDefault;
+      resetToDefault = function() {
+        _prevReset();
+        setHiddenMode(false, true);
+      };
+    }
 
     adjustRows();
     renderToView();
