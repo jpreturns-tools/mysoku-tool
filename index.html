@@ -996,10 +996,10 @@
               <span class="text-xs font-bold text-[#1C625A] truncate">設備を複数選択（クリックで開閉）</span>
               <span id="badge-selected-fac-count" class="px-1.5 py-0.5 text-[10px] font-bold bg-[#45B6A5] text-white rounded-full shrink-0">0件選択</span>
             </div>
-            <span id="facility-dropdown-arrow" class="text-xs font-bold text-[#1C625A] transition-transform">▼</span>
+            <span id="facility-dropdown-arrow" class="text-xs font-bold text-[#1C625A] transition-transform">▶</span>
           </div>
 
-          <div id="facility-dropdown-body" class="p-2 border-t border-slate-200 space-y-2">
+          <div id="facility-dropdown-body" class="hidden p-2 border-t border-slate-200 space-y-2">
             <!-- 絞り込み検索＆一括操作 -->
             <div class="flex items-center gap-1">
               <input type="text" id="input-filter-facilities" placeholder="設備名で絞り込み..." class="flex-1 px-2 py-1 text-[11px] border border-slate-300 rounded focus:outline-none focus:border-[#45B6A5]">
@@ -2182,7 +2182,7 @@
 
       t.baseW = +(t.naturalW * ratio).toFixed(2);
       t.baseH = +(t.naturalH * ratio).toFixed(2);
-      t.scale = 1;
+      t.scale = (mode === "contain" && slot === "floorplan") ? 0.95 : 1;
       t.x = +((boxW - t.baseW) / 2).toFixed(1);
       t.y = +((boxH - t.baseH) / 2).toFixed(1);
       appState.fitModes[slot] = mode;
@@ -5370,6 +5370,40 @@
     syncFromOriginal();
   }
 
+  // 2.5 修繕積立金：「管理費に含む」ワンクリック追加ボタン
+  function setupRepairIncludedButton() {
+    const origInput = document.getElementById("field-repair");
+    if (!origInput || origInput.dataset.repairIncEnhanced === "1") return;
+    origInput.dataset.repairIncEnhanced = "1";
+
+    const parent = origInput.parentNode;
+    const labelEl = parent.querySelector("label");
+    if (!labelEl) return;
+
+    const headerRow = document.createElement("div");
+    headerRow.className = "flex items-center justify-between gap-1 mb-1";
+    labelEl.classList.remove("mb-1");
+    parent.insertBefore(headerRow, labelEl);
+    headerRow.appendChild(labelEl);
+
+    const incBtn = document.createElement("button");
+    incBtn.type = "button";
+    incBtn.className = "px-1.5 py-0.5 text-[10px] font-bold bg-[#F2F9F8] hover:bg-[#45B6A5] text-[#1C625A] hover:text-white border border-[#45B6A5]/70 rounded transition cursor-pointer shrink-0";
+    incBtn.textContent = "管理費に含む";
+    incBtn.title = "修繕積立金に「管理費に含む」と入力します";
+    headerRow.appendChild(incBtn);
+
+    incBtn.addEventListener("click", () => {
+      if ((origInput.value || "").trim() === "管理費に含む") {
+        origInput.value = "";
+      } else {
+        origInput.value = "管理費に含む";
+      }
+      if (typeof syncAllText === "function") syncAllText();
+      if (typeof scheduleAutoSaveDraft === "function") scheduleAutoSaveDraft();
+    });
+  }
+
   // 3. その他費用：通常時数字入力 ＋ 箇条書き ＋「不要（図面から行ごと非表示）」モード
   function setupOtherFeeHybridField() {
     const origInput = document.getElementById("field-other-fee");
@@ -5444,9 +5478,7 @@
     origInput.parentNode.insertBefore(hiddenNotice, bulletArea.nextSibling);
 
     function applyRowVisibility() {
-      if (specTh) specTh.style.display = isHiddenMode ? "none" : "";
-      if (specTd) specTd.style.display = isHiddenMode ? "none" : "";
-      updateSpecZoneGridRows();
+      applyAutoVisibility();
       if (typeof autoFitSpecTexts === "function") {
         requestAnimationFrame(autoFitSpecTexts);
       }
@@ -5691,6 +5723,14 @@
     let bulletBtn = null;
     let hideBtn = null;
 
+    function applyAutoVisibility() {
+      const val = (textarea.value || "").trim();
+      const shouldHide = isHiddenMode || val === "";
+      if (specTh) specTh.style.display = shouldHide ? "none" : "";
+      if (specTd) specTd.style.display = shouldHide ? "none" : "";
+      updateSpecZoneGridRows();
+    }
+
     function renderToView() {
       if (!viewEl) return;
       const val = textarea.value || "";
@@ -5699,6 +5739,7 @@
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/\n/g, "<br>");
+      applyAutoVisibility();
       if (typeof autoFitSpecTexts === "function") {
         autoFitSpecTexts();
       }
@@ -5877,6 +5918,7 @@
     setupMonthlyFeeNumericInput("field-rent", "〇〇,〇〇〇");
     setupMonthlyFeeNumericInput("field-mgmt", "〇,〇〇〇");
     setupMonthlyFeeNumericInput("field-repair", "〇,〇〇〇");
+    setupRepairIncludedButton();
     setupOtherFeeHybridField();
     setupBulletListField("field-note", "view-note");
   }
