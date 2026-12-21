@@ -5478,7 +5478,11 @@
     origInput.parentNode.insertBefore(hiddenNotice, bulletArea.nextSibling);
 
     function applyRowVisibility() {
-      applyAutoVisibility();
+      if (specTh) specTh.style.display = isHiddenMode ? "none" : "";
+      if (specTd) specTd.style.display = isHiddenMode ? "none" : "";
+      if (typeof updateSpecZoneGridRows === "function") {
+        updateSpecZoneGridRows();
+      }
       if (typeof autoFitSpecTexts === "function") {
         requestAnimationFrame(autoFitSpecTexts);
       }
