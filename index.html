@@ -5564,14 +5564,58 @@
       if (typeof scheduleAutoSaveDraft === "function") scheduleAutoSaveDraft();
     }
 
+    let isUpdatingBullet = false;
+
+    function formatBulletLinesForView(rawText) {
+      const NL = String.fromCharCode(10);
+      return (rawText || "")
+        .split(NL)
+        .map((line) => {
+          const trimmed = line.trim();
+          if (!trimmed || trimmed === "・") return trimmed;
+          if (trimmed.includes("円") || trimmed.includes("/月") || trimmed.includes("/ 月")) {
+            return trimmed;
+          }
+          const hasBullet = trimmed.startsWith("・");
+          const body = hasBullet ? trimmed.slice(1).trim() : trimmed;
+          const halfBody = body.replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+          if (/^[0-9,]+$/.test(halfBody)) {
+            const digits = halfBody.replace(/,/g, "");
+            const formattedNum = digits ? Number(digits).toLocaleString("ja-JP") : body;
+            return `${hasBullet ? "・" : ""}${formattedNum}円 / 月`;
+          }
+          return `${trimmed} / 月`;
+        })
+        .join(NL);
+    }
+
+    function renderBulletTextToView(rawText) {
+      if (!viewEl) return;
+      const NL = String.fromCharCode(10);
+      const formatted = formatBulletLinesForView(rawText);
+      viewEl.innerHTML = formatted
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .split(NL)
+        .join("<br>");
+      if (typeof autoFitSpecTexts === "function") {
+        autoFitSpecTexts();
+      }
+    }
+
     function syncBulletToOriginal() {
-      origInput.value = bulletArea.value;
+      isUpdatingBullet = true;
+      const formatted = formatBulletLinesForView(bulletArea.value);
+      origInput.value = formatted;
+      isUpdatingBullet = false;
       adjustBulletRows();
-      renderToView();
+      renderBulletTextToView(bulletArea.value);
       if (typeof scheduleAutoSaveDraft === "function") scheduleAutoSaveDraft();
     }
 
     function syncFromOriginal() {
+      if (isUpdatingBullet) return;
       const val = (origInput.value || "").trim();
       if (val === "__HIDDEN__") {
         setHiddenMode(true, true);
@@ -5588,15 +5632,16 @@
         return;
       }
       const pureNumMatch = val.match(/^([0-9０-９,]+)\s*円(?:\s*\/\s*月)?$/);
-      if (pureNumMatch && !val.includes("\n") && !val.startsWith("・")) {
+      if (pureNumMatch && !val.includes(String.fromCharCode(10)) && !val.startsWith("・")) {
         setBulletMode(false);
         numInput.value = pureNumMatch[1].replace(/,/g, "");
+        renderToView();
       } else {
         setBulletMode(true);
         bulletArea.value = val;
         adjustBulletRows();
+        renderBulletTextToView(val);
       }
-      renderToView();
     }
 
     if (hideBtn) {
@@ -5622,20 +5667,24 @@
 
     if (modeBtn) {
       modeBtn.addEventListener("click", () => {
+        const NL = String.fromCharCode(10);
         if (!isBulletMode) {
           const currentFormatted = (origInput.value || "").trim();
           setBulletMode(true);
           if (!currentFormatted || currentFormatted === "〇,〇〇〇円 / 月" || currentFormatted === "__HIDDEN__") {
             bulletArea.value = "・";
           } else {
-            const clean = currentFormatted.replace(/^[・\s]+/, "");
-            bulletArea.value = `・${clean}\n・`;
+            const clean = currentFormatted
+              .replace(/^[・\s]+/, "")
+              .replace(/\s*円(?:\s*\/\s*月)?$/, "")
+              .replace(/,/g, "");
+            bulletArea.value = `・${clean}${NL}・`;
           }
           syncBulletToOriginal();
           bulletArea.focus();
           bulletArea.setSelectionRange(bulletArea.value.length, bulletArea.value.length);
         } else {
-          const firstLine = (bulletArea.value || "").split("\n")[0] || "";
+          const firstLine = (bulletArea.value || "").split(NL)[0] || "";
           const digitsMatch = firstLine.match(/([0-9０-９,]+)/);
           setBulletMode(false);
           numInput.value = digitsMatch ? digitsMatch[1].replace(/,/g, "") : "";
@@ -5649,21 +5698,21 @@
     bulletArea.addEventListener("input", syncBulletToOriginal);
 
     bulletArea.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" && !e.isComposing) {
-        const start = bulletArea.selectionStart;
-        const before = bulletArea.value.slice(0, start);
-        const currentLine = before.split("\n").pop() || "";
-        if (currentLine.trim().startsWith("・")) {
-          e.preventDefault();
-          const after = bulletArea.value.slice(bulletArea.selectionEnd);
-          bulletArea.value = `${before}\n・${after}`;
-          const nextPos = start + 2;
-          bulletArea.setSelectionRange(nextPos, nextPos);
-          syncBulletToOriginal();
-        }
+      if (e.key !== "Enter" || e.isComposing || e.keyCode === 229) return;
+      const NL = String.fromCharCode(10);
+      const start = bulletArea.selectionStart;
+      const end = bulletArea.selectionEnd;
+      const before = bulletArea.value.slice(0, start);
+      const currentLine = before.split(NL).pop() || "";
+
+      if (currentLine.trim().startsWith("・")) {
+        e.preventDefault();
+        const after = bulletArea.value.slice(end);
+        bulletArea.value = before + NL + "・" + after;
+        bulletArea.selectionStart = bulletArea.selectionEnd = start + 2;
+        syncBulletToOriginal();
       }
     });
-
     const valDesc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
     Object.defineProperty(origInput, "value", {
       get() { return valDesc.get.call(this); },
